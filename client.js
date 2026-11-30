@@ -24,6 +24,13 @@ window.__ModuleLoader__.load({
           loading: '读取中…',
           unauthorized: '这个页面只能在 DSH 的浏览器会话里用：本机其他进程直接请求这些接口会被拒绝。请在设置页里操作。',
           gate: '总开关',
+          phaseLabel: '守卫状态',
+          phaseArmed: (version) => (version ? `已就绪 · dcg ${version}` : '已就绪'),
+          phaseInstalled: '已装入，尚未自检（下一条命令时自检）',
+          phaseDegraded: '自检未通过：现在所有命令都会被拒绝',
+          phaseDisarmed: '未装入（开关关闭）',
+          phaseUnknown: '未知',
+          dryRunSuffix: '（dry-run：只记录，不拦截）',
           severityMode: 'dcg 默认',
           on: '已开启',
           off: '已关闭',
@@ -110,6 +117,13 @@ window.__ModuleLoader__.load({
           loading: 'Loading…',
           unauthorized: 'This page only works inside the DSH browser session: a plain local request to these routes is refused. Use the settings page.',
           gate: 'Gate',
+          phaseLabel: 'Guard state',
+          phaseArmed: (version) => (version ? `ready · dcg ${version}` : 'ready'),
+          phaseInstalled: 'installed, not self-checked yet (checked on the next command)',
+          phaseDegraded: 'self-check failed: every command is refused right now',
+          phaseDisarmed: 'not installed (switch off)',
+          phaseUnknown: 'unknown',
+          dryRunSuffix: ' (dry run: recorded, never blocked)',
           severityMode: 'dcg default',
           on: 'On',
           off: 'Off',
@@ -250,6 +264,20 @@ window.__ModuleLoader__.load({
       if (response.status === 401 || response.status === 403) throw new Error(copy.unauthorized)
       if (!response.ok || body === undefined) throw new Error(body?.error ?? `HTTP ${response.status}`)
       return body
+    }
+
+    /**
+     * What the plugin installed, as opposed to what the switch asked for: the
+     * profile can say `enabled: true` while the gate is still waiting for its
+     * first self-check, or after that check failed and every command is refused.
+     */
+    const phaseOf = (status) => {
+      const phase = status?.gate?.phase
+      if (phase === 'armed') return copy.phaseArmed(status?.gate?.version)
+      if (phase === 'installed') return copy.phaseInstalled
+      if (phase === 'degraded') return copy.phaseDegraded
+      if (phase === 'disarmed') return copy.phaseDisarmed
+      return copy.phaseUnknown
     }
 
     /** Categories in the catalog, with how many packs each one covers. */
@@ -537,6 +565,7 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
+          row(copy.phaseLabel, `${phaseOf(status)}${status.dryRun ? copy.dryRunSuffix : ''}`),
           row(copy.binary, binaryLine),
           row(copy.policy, status.policy.defaultMode.length > 0 ? `default_mode=${status.policy.defaultMode}` : copy.severityMode),
           row(copy.audit, status.audit.enabled ? copy.lines(status.audit.lines) : copy.noRecords),

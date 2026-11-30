@@ -129,6 +129,29 @@ await check('not-ready denies with a distinct error identity by default', async 
   assert.match(outcome.reason, /fail-closed/)
 })
 
+await check('the phase reports what is installed, not what the switch says', async () => {
+  const off = {}
+  arm(createContext().ctx, normalizeConfig({ enabled: false }).settings, off)
+  assert.equal(off.phase, 'disarmed')
+  assert.equal(off.failure, 'enabled=false')
+
+  const gate = {}
+  const { ctx, listeners } = createContext()
+  const disarm = arm(ctx, normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings, gate)
+  // Registered, but nothing has proven dcg works yet: not "armed".
+  assert.equal(gate.phase, 'installed')
+  await new Promise((resolve) => setTimeout(resolve, 10))
+
+  const outcome = await listeners[0].handler(bashCall('ls -la'), next)
+  assert.equal(outcome.kind, 'deny')
+  assert.equal(gate.phase, 'degraded')
+  assert.match(gate.failure, /dcg/)
+
+  disarm()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(gate.phase, 'disarmed')
+})
+
 await check('onNotReady=pass lets the call through', async () => {
   const { ctx, listeners } = createContext()
   const settings = normalizeConfig({

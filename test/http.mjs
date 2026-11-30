@@ -28,8 +28,16 @@ async function check(name, fn) {
   }
 }
 
-/** Capture the three routes instead of mounting them. */
-function mount({ editor, connection } = {}) {
+/** A carrier that admits everything, for the tests that are not about access. */
+const openConnection = { requestRejection: () => undefined, admit: () => ({ peer: { id: 'peer' } }) }
+
+/**
+ * Capture the three routes instead of mounting them.
+ * `noConnection: true` simulates a Host with no admission seam at all —
+ * distinct from passing no `connection`, which means "use the permissive one".
+ */
+function mount({ editor, connection, noConnection = false, gate = { phase: 'armed', version: '0.17.2' } } = {}) {
+  const carrier = noConnection ? undefined : (connection ?? openConnection)
   const routes = new Map()
   const ctx = {
     logger: { info() {}, warn() {}, error() {} },
@@ -42,12 +50,12 @@ function mount({ editor, connection } = {}) {
     fiber: { entry: { id: 'dsh-shell-dcg' } },
     get: (name) => {
       if (name === 'configEditor') return editor
-      if (name === 'connection') return connection
+      if (name === 'connection') return carrier
       return undefined
     },
   }
   const settings = normalizeConfig({ enabled: true, preferManaged: false, dcgPath: path.join(scratch, 'no-dcg.exe') }).settings
-  const dispose = registerRoutes(ctx, settings)
+  const dispose = registerRoutes(ctx, settings, gate)
   return { routes, dispose }
 }
 
@@ -141,6 +149,17 @@ await check('a carrier that throws is treated as unauthenticated', async () => {
   assert.equal(status, 401)
 })
 
+await check('a Host without the admission seam is refused, not downgraded', async () => {
+  // No connection service at all — an older Host, or a headless profile. The
+  // routes must refuse rather than fall back to a bare loopback check.
+  const { routes } = mount({ noConnection: true })
+  for (const pathName of ['/status', '/packs']) {
+    const { status, json } = await call(routes, pathName)
+    assert.equal(status, 503, pathName)
+    assert.match(json.error, /admission seam/, pathName)
+  }
+})
+
 await check('an oversized body is answered 413 instead of hanging', async () => {
   const { routes } = mount()
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('the handler never answered')), 1000))
@@ -175,6 +194,11 @@ await check('status answers with the shape the page renders', async () => {
   assert.equal(status, 200)
   assert.equal(json.ok, true)
   assert.equal(json.enabled, true)
+  // The switch is the intent; the phase is what the plugin installed.
+  assert.equal(json.gate.phase, 'armed')
+  assert.equal(json.gate.version, '0.17.2')
+  assert.equal(json.gate.failure, null)
+  assert.equal(json.dryRun, false)
   assert.equal(typeof json.binary, 'object')
   assert.equal(json.policy.defaultMode, '')
   assert.equal(json.crossCheckDialects, 'on-allow')
