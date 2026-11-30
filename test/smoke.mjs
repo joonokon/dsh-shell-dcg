@@ -28,8 +28,9 @@ import { summarizeAudit } from '../lib/status.js'
 import { buildTestArgs, cleanEnv, createLimiter, parseVerdict, resolveBinary, runDcg } from '../lib/dcg.js'
 import { mapDecision, reasonFor, stricterVerdict } from '../lib/gate.js'
 import { buildPolicyToml as policyToml } from '../lib/policy.js'
+import { redactSecrets } from '../lib/redact.js'
 import { binaryDigest, cachePath, platformKey, remember, verifyBinary } from '../lib/verify.js'
-import { readScript, resolveScriptTarget, resolveWorkdir } from '../lib/script.js'
+import { matchedLine, readScript, resolveScriptTarget, resolveWorkdir } from '../lib/script.js'
 import { TARGETS, digestOf, installManaged, releaseUrl, targetFor } from '../lib/install.js'
 import { extractNamed, listEntries, readEntry } from '../lib/zip.js'
 
@@ -188,6 +189,19 @@ await check('argv matches the documented invocation', () => {
 await check('cleanEnv strips DCG_* so a shell cannot bypass the gate', () => {
   const env = cleanEnv({ DCG_BYPASS: '1', DCG_CONFIG: 'x', PATH: '/bin', HOME: '/home/me' })
   assert.deepEqual(env, { PATH: '/bin', HOME: '/home/me' })
+})
+
+await check('cleanEnv drops dcg\'s own switches and keeps the rest', () => {
+  const env = cleanEnv({
+    PATH: '/bin',
+    DCG_BYPASS: '1',
+    dcg_config: '/tmp/policy.toml',
+    DEEPSEEK_API_KEY: 'sk-live',
+    DSH_HOME: '/home/me/.dsh',
+  })
+  // The switches are what a caller could use to decide its own verdict; the
+  // rest of the environment is inherited on purpose.
+  assert.deepEqual(env, { PATH: '/bin', DEEPSEEK_API_KEY: 'sk-live', DSH_HOME: '/home/me/.dsh' })
 })
 
 // ------------------------------------------------------------- verdicts ----
@@ -618,6 +632,34 @@ await check('audit surfaces the recorded command in the summary', () => {
   assert.equal(summary.recent.length, 1)
   assert.equal(summary.recent[0].command, 'rm -rf ./build')
   fs.rmSync(home, { recursive: true, force: true })
+})
+
+await check('the matched line is found by byte offset, not by character', () => {
+  // `dcg` reports matched_span as byte offsets; slicing the string would land
+  // inside a multi-byte character on this line.
+  assert.equal(matchedLine('echo 中文 && rm -rf ./build', [18, 21]), 'echo 中文 && rm -rf ./build')
+  assert.equal(matchedLine('#!/bin/bash\nset -e\nrm -rf ./build\n', [24, 27]), 'rm -rf ./build')
+  assert.equal(matchedLine('ls -la\n', [0, 2]), 'ls -la')
+  // A span that does not fit is not guessed at.
+  assert.equal(matchedLine('ls', [0, 99]), undefined)
+  assert.equal(matchedLine('ls', [3, 1]), undefined)
+  assert.equal(matchedLine('ls', undefined), undefined)
+})
+
+await check('the audit copy masks credentials', () => {
+  const cases = [
+    ['curl -H "Authorization: Bearer abc123def456" https://x', /Bearer \*\*\*/],
+    ['export OPENAI_API_KEY=sk-abcdef1234567890', /OPENAI_API_KEY=\*\*\*/],
+    ['psql postgres://alice:s3cret@db/prod', /postgres:\/\/alice:\*\*\*@db\/prod/],
+    ['git clone https://ghp_abcdefghijklmnopqrstuvwxyz0123@github.com/x', /https:\/\/\*\*\*@github/],
+    ['npm config set //registry/:_authToken=abc123', /_authToken=\*\*\*/],
+    ['tool --password hunter2 --api-key k-123456', /--password \*\*\* --api-key \*\*\*/],
+  ]
+  for (const [input, pattern] of cases) assert.match(redactSecrets(input), pattern, input)
+  // Ordinary text must survive untouched, including the word "token" in prose.
+  assert.equal(redactSecrets('ls -la'), 'ls -la')
+  assert.equal(redactSecrets('git commit -m "add tokenizer"'), 'git commit -m "add tokenizer"')
+  assert.equal(redactSecrets(''), '')
 })
 
 // ---------------------------------------------------- binary verification ----
