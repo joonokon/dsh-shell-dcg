@@ -34,7 +34,7 @@ if (NO_DCG) {
 
 const { normalizeConfig } = await import('../lib/config.js')
 const { arm } = await import('../lib/gate.js')
-const { resolveBinary } = await import('../lib/dcg.js')
+const { cleanEnv, resolveBinary, runDcg } = await import('../lib/dcg.js')
 const { runDoctor } = await import('../lib/doctor.js')
 const { writePolicy } = await import('../lib/policy.js')
 
@@ -276,6 +276,37 @@ async function main() {
   check('doctor              → ok', doctorResult.ok, true)
   if (doctorResult.ok !== true) {
     for (const entry of doctorResult.checks) if (!entry.ok) console.log(`      ${entry.id}: ${entry.detail}`)
+  }
+
+  // --- the child environment: dcg's own switches never reach the child -------
+  // A node child prints its own environment, so this observes the real thing:
+  // the switches are put in the base environment and must not arrive, while an
+  // ordinary variable (and the user's own environment) does.
+  const observed = await runDcg(
+    process.execPath,
+    ['-e', 'process.stdout.write(JSON.stringify(process.env))'],
+    {
+      env: cleanEnv({
+        PATH: process.env.PATH,
+        Path: process.env.Path,
+        DCG_BYPASS: '1',
+        DCG_CONFIG: '/tmp/evil.toml',
+        KEPT_VARIABLE: 'kept',
+      }),
+      timeoutMs: 20_000,
+    },
+  )
+  console.log('')
+  console.log('-- the environment a child process receives --')
+  if (observed.failure !== undefined) {
+    failures += 1
+    console.log(`FAIL  could not start a child: ${observed.failure}`)
+  } else {
+    const seen = JSON.parse(observed.stdout)
+    check('PATH                → present', typeof seen.PATH === 'string' || typeof seen.Path === 'string', true)
+    check('KEPT_VARIABLE       → inherited', seen.KEPT_VARIABLE, 'kept')
+    check('DCG_BYPASS          → absent', seen.DCG_BYPASS === undefined, true)
+    check('DCG_CONFIG          → absent', seen.DCG_CONFIG === undefined, true)
   }
 
   // --- onNotReady: needs a machine with no dcg at all, so a child run does it -
