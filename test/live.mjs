@@ -130,6 +130,26 @@ async function notReadyMode() {
   process.exit(failures === 0 ? 0 : 1)
 }
 
+/** Last audit record whose command starts with `prefix`, or undefined. */
+function lastRecord(prefix) {
+  const root = path.join(scratch, 'dsh-shell-dcg', 'audit')
+  if (!fs.existsSync(root)) return undefined
+  const files = fs.readdirSync(root).filter((name) => name.endsWith('.jsonl')).sort()
+  for (let file = files.length - 1; file >= 0; file -= 1) {
+    const lines = fs.readFileSync(path.join(root, files[file]), 'utf8').split('\n').filter((line) => line.length > 0)
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      let record
+      try {
+        record = JSON.parse(lines[index])
+      } catch {
+        continue
+      }
+      if (typeof record.command === 'string' && record.command.startsWith(prefix)) return record
+    }
+  }
+  return undefined
+}
+
 async function main() {
   if (NO_DCG) return notReadyMode()
 
@@ -151,6 +171,27 @@ async function main() {
   check('no command at all   → proceed', await fresh.run(call(undefined, { arguments: {} })), 'next')
   check('missing script      → deny', await fresh.run(call(undefined, { arguments: { script_path: 'a.sh' } })), 'deny')
   await fresh.dispose()
+
+  // --- dryRun: the rule still runs, the verdict is only recorded --------------
+  const dry = boot({ dryRun: true })
+  console.log('')
+  console.log('-- dryRun = true: judged, recorded, never enforced --')
+  check('rm -rf ./build      → proceed', await dry.run(call('rm -rf ./build')), 'next')
+  check('git reset --hard    → proceed', await dry.run(call('git reset --hard HEAD~1')), 'next')
+  check('ls -la              → proceed', await dry.run(call('ls -la')), 'next')
+  const dryRecord = lastRecord('rm -rf ./build')
+  check('record keeps dcg decision', dryRecord?.decision, 'deny')
+  check('record says what a live gate would do', dryRecord?.wouldBe, 'deny')
+  check('record says what happened', dryRecord?.applied, 'allow')
+  await dry.dispose()
+
+  // A version floor no installed dcg can meet: boot fails, so nothing is judged
+  // and dry-run must not turn "cannot answer" into an allow.
+  const dryUnready = boot({ dryRun: true, minVersion: '99.0.0' })
+  console.log('')
+  console.log('-- dryRun must not launder "the guard could not answer" --')
+  check('rm -rf ./build      → deny', await dryUnready.run(call('rm -rf ./build')), 'deny')
+  await dryUnready.dispose()
 
   // --- unlisted tools and the dialect cross-check -----------------------------
   const cross = boot({})

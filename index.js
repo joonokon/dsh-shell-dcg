@@ -34,12 +34,18 @@ export function apply(ctx, config) {
   const { settings, warnings } = normalizeConfig(config)
   for (const warning of warnings) log(ctx, 'warn', `dsh-shell-dcg: ${warning}`)
 
-  const disposer = arm(ctx, settings)
+  // Truth about the guard, not about the switch: `settings.enabled` is what the
+  // user asked for, `gate.phase` is what the plugin has managed to install.
+  const gate = { phase: 'disarmed', failure: undefined, version: undefined }
+  const disposer = arm(ctx, settings, gate)
 
   // The settings page is optional: a headless or ACP run has no web server, and
-  // the gate itself must still work there.
+  // the gate itself must still work there. The route table does need the
+  // admission seam — without it the guard refuses every request rather than
+  // serving the switch to anything on this machine — so it is declared here
+  // instead of being discovered at request time.
   if (typeof ctx.inject === 'function') {
-    ctx.inject(['webServer'], (scope) => registerRoutes(scope, settings))
+    ctx.inject(['webServer', 'connection'], (scope) => registerRoutes(scope, settings, gate))
   }
 
   return disposer

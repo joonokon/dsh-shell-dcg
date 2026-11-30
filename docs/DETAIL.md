@@ -16,7 +16,7 @@
 
 `--dialect` 按工具选择：POSIX 系工具为 `posix`，`pwsh` 为 `ps`。单次判定超时 3000 ms，并发上限 4。
 
-`dcg` 以子进程方式调用，不驻留，因此每条命令产生一次进程启动开销，见「性能」。
+`dcg` 以子进程方式调用，不驻留，因此每条命令产生一次进程启动开销，见「性能」。子进程继承调用方的环境，只剥掉 `DCG_*`：那些是 dcg 自己的开关（策略文件、失败模式、bypass 等），被守卫的 shell 能设置它们就等于能给自己开绿灯。其余变量原样继承，包括密钥——dcg 是本地离线二进制，这一层不做环境隔离；要藏的是命令原文，见「已知限制」里的审计脱敏。
 
 ## 边界
 
@@ -85,16 +85,20 @@
 **设置 → Shell 守卫** 提供：
 
 - 总开关；
-- `dcg` 的版本、路径与来源（托管 / 配置 / PATH），以及「检查是否可用」；
+- `dcg` 的版本、路径与来源（托管 / 配置 / PATH），以及「检查是否可用」「校验版本和校验码」；
 - 策略：「判定为危险时」五个选项（`dcg` 默认 / 一律拒绝 / 询问 / 只警告 / 只记录），每项附说明；
 - 方言复核：双重判断（默认，两种语法各判一次）与单次判定（只按工具名的方言判一次），每项附说明；
 - 额外规则包：按分类勾选；
 - 日志设置（常驻，不折叠）：记录开关、记录等级（低于该级不写入，附一句说明）、显示的等级（四项排一行）、保留天数与最多条数并排、「保存」。前三项改动即写回配置，保留上限仍需点「保存」。
 - 判定记录：标题带累计条数；展开后上方是等级图例与「清空日志」（同一行、右对齐），中间是按设置切出的记录列表（本地时间、等级着色、命令原文、规则 id），底部是「显示条数」（20 / 50 / 100）。
 
-页面修改通过 DSH 的 config editor 写回 profile 配置，与手写 `cordis.patch.yml` 等价，需重启生效。`policy.packModes`、`policy.observeUntil`、`dryRun`、`maxConcurrent`、`matchUnlistedTools` 未提供界面入口。
+页面修改通过 DSH 的 config editor 写回 profile 配置，与手写 `cordis.patch.yml` 等价；编辑普通字段会让这个插件重启一次并重新自检，不需要重启 DSH。`policy.packModes`、`policy.observeUntil`、`dryRun`、`maxConcurrent`、`matchUnlistedTools` 未提供界面入口。
 
-页面数据来自插件挂载的四条 loopback 路由（`/api/dsh-shell-dcg/status|packs|action|config`）。四条都要求请求来自本机，并通过 DSH 的 `ctx.connection` 校验 Host/Origin 与浏览器会话（签名 cookie）——只做 loopback 检查不够：被这个插件管辖的 shell 工具本身就跑在同一台机器上，一条本地 `curl` 就能把守卫关掉、把审计清空，等于守卫被它管辖的东西解除武装。没有 connection 服务的 profile（headless、旧版 Host）退回「仅 loopback + Host + Origin」的老行为。两条写入路由（`action`、`config`）另要求 `Content-Type: application/json`，挡住浏览器里任意站点用 `text/plain` 简单请求发来的跨站写入；不满足分别返回 413、415 或 403。请求体超过 64 KiB 直接回 413（不再 destroy 连接），`install` 动作有 60 秒冷却。使用自有路由而非 Remote 命名空间，原因是 bundle 无法在运行期新增 Remote 命名空间。
+开关与状态是两件事：`enabled` 是 profile 里写下的意图，`/status` 另报 `gate.phase`——`disarmed`（未装入）、`installed`（监听已挂上、还没自检）、`armed`（自检通过）、`degraded`（自检失败，按 fail-closed 全部拒绝）。设置页在总开关下面显示这一行，避免"开关显示已开启"被读成"已经在保护"。
+
+页面数据来自插件挂载的四条 loopback 路由（`/api/dsh-shell-dcg/status|packs|action|config`）。四条都要求请求来自本机，并通过 DSH 的 `ctx.connection` 校验 Host/Origin 与浏览器会话（签名 cookie）——只做 loopback 检查不够：被这个插件管辖的 shell 工具本身就跑在同一台机器上，一条本地 `curl` 就能把守卫关掉、把审计清空，等于守卫被它管辖的东西解除武装。没有 connection 服务的 Host（`ctx.connection` 缺失）直接拒绝请求并回 503，**不降级**成裸 loopback：路由表里有 `/config` 和 `/action`，降级等于把「关守卫」开放给本机任意进程。两条写入路由（`action`、`config`）另要求 `Content-Type: application/json`，挡住浏览器里任意站点用 `text/plain` 简单请求发来的跨站写入；不满足分别返回 413、415 或 403。请求体超过 64 KiB 直接回 413（不再 destroy 连接），`install` 动作有 60 秒冷却。使用自有路由而非 Remote 命名空间，原因是 bundle 无法在运行期新增 Remote 命名空间。
+
+「校验版本和校验码」按需执行，不在启动时跑：算出本机二进制的 SHA-256，先查随包发布的 `data/checksums.json`，再查 `$DSH_HOME/dsh-shell-dcg/checksums.json`（上次下载核对后学到的，0600、原子写入），有记录就直接比对；没有记录才按 `dcg --version` 报出的版本下载对应平台的发布产物、解包、比对二进制，成功后把结果写进本地表，下次不再下载。上游不签名、`SHA256SUMS` 只覆盖压缩包，所以它证明的是「这个文件就是那一版发布的二进制」——挡得住安装后被替换、下错平台或版本；挡不住能同时改写二进制和缓存的本机攻击者，也挡不住上游账号被攻破。校验码由 Compat snapshot 工作流里的 `tools/checksums.mjs` 生成。
 
 ## 性能
 
@@ -127,7 +131,7 @@
 单条放行：命令被拒时 `dcg` 会给出 `allow-once` 码，在终端执行 `dcg allow-once <码>`。
 
 **希望先观察一段时间**
-设置 `policy.defaultMode: log`（或 `dryRun: true`），全部放行并保留记录。
+设置 `policy.defaultMode: log`（规则命中后只记一条、不改判定），或 `dryRun: true`（规则照判，但 deny/ask 一律放行，记录里写 `wouldBe`/`applied`，策略文件不动）。
 
 **终端中的 dcg 与 DSH 中的判定不一致**
 设计如此。插件通过 `--config` 指向自动生成的 `generated\policy.toml`；终端直接运行 `dcg` 读取用户配置（Windows 为 `%USERPROFILE%\.config\dcg\config.toml`）。两者互不影响。若需一致，将包列表写入 `policy.packs`。
@@ -189,4 +193,4 @@ plugin_manager { action: "remove_bundle", target: "dsh-shell-dcg" }
 - **未在 macOS 与 Linux 上实测。**
 - **摘要未逐平台核对。** `lib/install.js` 中的 SHA-256 取自 release 的 `SHA256SUMS`，除当前使用平台外未逐一校验。
 - **无版本更新提醒。** `minVersion` 只拦截过低版本。
-- **审计记录默认保存命令原文。** 需要时关闭 `audit.keepCommandText`。
+- **审计记录默认保存命令原文。** 需要时关闭 `audit.keepCommandText`。落盘前会脱敏：`Authorization: Bearer …`、`NAME=value` 形式的 token/密码/密钥、URL 里的 `user:pass@`、以及 `sk-…`/`ghp_…`/`AKIA…`/`xox?-…` 这类已知形状，都替换成 `***`。`script_path` 调用按结果记录：放行的和命令一样（不记路径），没放行的记脚本路径，拒绝时还记下命中的那一行。关闭审计就是停止读写入，页面显示无记录。
