@@ -11,7 +11,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { normalizeConfig } from '../lib/config.js'
-import { ROUTE_PREFIX, registerRoutes } from '../lib/http.js'
+import { INSTALL_COOLDOWN_MS, MAX_BODY_BYTES, ROUTE_PREFIX, cooldownRemaining, registerRoutes } from '../lib/http.js'
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-shell-dcg-http-'))
 process.env.DSH_HOME = scratch
@@ -29,7 +29,7 @@ async function check(name, fn) {
 }
 
 /** Capture the three routes instead of mounting them. */
-function mount({ editor } = {}) {
+function mount({ editor, connection } = {}) {
   const routes = new Map()
   const ctx = {
     logger: { info() {}, warn() {}, error() {} },
@@ -40,7 +40,11 @@ function mount({ editor } = {}) {
       },
     },
     fiber: { entry: { id: 'dsh-shell-dcg' } },
-    get: (name) => (name === 'configEditor' ? editor : undefined),
+    get: (name) => {
+      if (name === 'configEditor') return editor
+      if (name === 'connection') return connection
+      return undefined
+    },
   }
   const settings = normalizeConfig({ enabled: true, preferManaged: false, dcgPath: path.join(scratch, 'no-dcg.exe') }).settings
   const dispose = registerRoutes(ctx, settings)
@@ -104,10 +108,55 @@ await check('mounts the routes the page calls', () => {
   ])
   for (const route of routes.values()) {
     assert.equal(route.kind, 'exact')
-    assert.equal(route.auth, 'anonymous')
+    // The carrier's route type has no `auth` field; passing one would read as
+    // policy while enforcing nothing. Access is decided in the handler.
+    assert.equal(route.auth, undefined)
   }
   dispose()
   assert.equal(routes.size, 0)
+})
+
+await check('refuses every route without a browser session', async () => {
+  const connection = { requestRejection: (req) => (req.headers.cookie === undefined ? 401 : undefined) }
+  const { routes } = mount({ connection })
+  for (const [pathName, body] of [['/status', undefined], ['/packs', undefined], ['/action', { action: 'clear-audit' }], ['/config', { enabled: false }]]) {
+    const { status, json } = await call(routes, pathName, { body })
+    assert.equal(status, 401, pathName)
+    assert.match(json.error, /session/, pathName)
+  }
+})
+
+await check('serves the page when the carrier admits it', async () => {
+  const connection = { requestRejection: () => undefined, admit: () => ({ peer: { id: 'peer' } }) }
+  const { routes } = mount({ connection })
+  const { status, json } = await call(routes, '/status')
+  assert.equal(status, 200)
+  assert.equal(json.ok, true)
+})
+
+await check('a carrier that throws is treated as unauthenticated', async () => {
+  const connection = { requestRejection: () => { throw new Error('seam broke') } }
+  const { routes } = mount({ connection })
+  const { status } = await call(routes, '/status')
+  assert.equal(status, 401)
+})
+
+await check('an oversized body is answered 413 instead of hanging', async () => {
+  const { routes } = mount()
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('the handler never answered')), 1000))
+  const { status, json } = await Promise.race([
+    call(routes, '/action', { body: 'x'.repeat(MAX_BODY_BYTES + 16) }),
+    timeout,
+  ])
+  assert.equal(status, 413)
+  assert.match(json.error, /over/)
+})
+
+await check('the install cooldown holds, then expires', () => {
+  assert.equal(cooldownRemaining(0, 10_000), 0)
+  assert.equal(cooldownRemaining(10_000, 11_000), INSTALL_COOLDOWN_MS - 1000)
+  assert.equal(cooldownRemaining(10_000, 10_000 + INSTALL_COOLDOWN_MS), 0)
+  assert.equal(cooldownRemaining(10_000, 5_000), 0, 'a clock that moved backwards must not lock the button')
 })
 
 await check('the pack catalog answers even when dcg cannot be asked', async () => {
