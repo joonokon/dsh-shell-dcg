@@ -28,6 +28,7 @@ import { summarizeAudit } from '../lib/status.js'
 import { buildTestArgs, cleanEnv, createLimiter, parseVerdict, resolveBinary, runDcg } from '../lib/dcg.js'
 import { mapDecision, reasonFor, stricterVerdict } from '../lib/gate.js'
 import { buildPolicyToml as policyToml } from '../lib/policy.js'
+import { binaryDigest, cachePath, platformKey, remember, verifyBinary } from '../lib/verify.js'
 import { readScript, resolveScriptTarget, resolveWorkdir } from '../lib/script.js'
 import { TARGETS, digestOf, installManaged, releaseUrl, targetFor } from '../lib/install.js'
 import { extractNamed, listEntries, readEntry } from '../lib/zip.js'
@@ -616,6 +617,37 @@ await check('audit surfaces the recorded command in the summary', () => {
   const summary = summarizeAudit(settings, { DSH_HOME: home })
   assert.equal(summary.recent.length, 1)
   assert.equal(summary.recent[0].command, 'rm -rf ./build')
+  fs.rmSync(home, { recursive: true, force: true })
+})
+
+// ---------------------------------------------------- binary verification ----
+
+await check('a learned digest turns the next check into a table lookup', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-verify-'))
+  const env = { DSH_HOME: home }
+  const binary = path.join(home, 'dcg')
+  fs.writeFileSync(binary, 'pretend binary\n')
+  const digest = binaryDigest(binary)
+
+  // Nothing learned yet, and downloads are off: the answer is "unknown".
+  const first = await verifyBinary({ version: '9.9.9', binaryPath: binary, env, allowDownload: false })
+  assert.equal(first.ok, false)
+  assert.equal(first.source, 'none')
+
+  remember({ version: '9.9.9', key: platformKey(), entry: { asset: 'x.zip', archiveSha256: 'a', binarySha256: digest }, env })
+  const second = await verifyBinary({ version: '9.9.9', binaryPath: binary, env, allowDownload: false })
+  assert.equal(second.ok, true)
+  assert.equal(second.source, 'cache')
+  assert.equal(second.actual, digest)
+
+  remember({ version: '9.9.8', key: platformKey(), entry: { asset: 'x.zip', archiveSha256: 'a', binarySha256: 'deadbeef' }, env })
+  const third = await verifyBinary({ version: '9.9.8', binaryPath: binary, env, allowDownload: false })
+  assert.equal(third.ok, false)
+  assert.match(third.reason, /不匹配/)
+
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(cachePath(env)).mode & 0o777, 0o600, 'the learned table belongs to this user')
+  }
   fs.rmSync(home, { recursive: true, force: true })
 })
 

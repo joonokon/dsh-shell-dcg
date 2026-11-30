@@ -41,13 +41,15 @@ window.__ModuleLoader__.load({
           empty: '还没有判定记录',
           doctor: '检查是否可用',
           install: '安装 dcg',
+          verify: '校验版本和校验码',
+          verifyOk: (version, source) =>
+            `校验通过 · dcg ${version}（${source === 'download' ? '本次下载核对，已记入本地校验码' : '本地校验码'}）`,
           working: '执行中…',
           downloading: '正在下载并校验，最长 5 分钟…',
           switchedOn: '已开启。插件会重启一次并自检，通过后开始判定。',
           switchedOff: '已关闭。插件重启后不再注册监听。',
           notFound: '未安装',
           noRecords: '无记录',
-          auditOffOnDisk: (n) => `记录已关闭，磁盘上仍有 ${n} 条（可在下面清空）`,
           lines: (n) => `共 ${n} 条`,
           mode: '判定为危险时',
           modeOptions: [
@@ -111,6 +113,10 @@ window.__ModuleLoader__.load({
           saveRetention: '保存',
           savedRetention: '已保存。下次写入判定记录时按新上限清理。',
           commandMissing: '（未记录命令）',
+          scriptLine: (file, command) => {
+            const name = String(file).split(/[\\\\/]/).pop()
+            return command === null || command === undefined ? `脚本 ${name}` : `脚本 ${name} — ${command}`
+          },
         }
       : {
           label: 'Shell guard',
@@ -135,13 +141,15 @@ window.__ModuleLoader__.load({
           empty: 'No verdicts yet',
           doctor: 'Check install',
           install: 'Install dcg',
+          verify: 'Verify version and checksum',
+          verifyOk: (version, source) =>
+            `verified · dcg ${version} (${source === 'download' ? 'checked against a fresh download and cached' : 'from the local digest table'})`,
           working: 'Working…',
           downloading: 'Downloading and verifying, up to 5 minutes…',
           switchedOn: 'On. The plugin restarts and self-checks before judging anything.',
           switchedOff: 'Off. The plugin restarts and installs no listener.',
           notFound: 'not installed',
           noRecords: 'none',
-          auditOffOnDisk: (n) => `off — ${n} older records are still on disk (clear them below)`,
           lines: (n) => `${n} records`,
           mode: 'When a command looks dangerous',
           modeOptions: [
@@ -205,6 +213,10 @@ window.__ModuleLoader__.load({
           saveRetention: 'Save',
           savedRetention: 'Saved. The next write trims to the new limits.',
           commandMissing: '(command not recorded)',
+          scriptLine: (file, command) => {
+            const name = String(file).split(/[\\\\/]/).pop()
+            return command === null || command === undefined ? `script ${name}` : `script ${name} — ${command}`
+          },
         }
 
     // Scoped CSS: the native select could not be themed, so the controls are
@@ -570,9 +582,7 @@ window.__ModuleLoader__.load({
           row(copy.phaseLabel, `${phaseOf(status)}${status.dryRun ? copy.dryRunSuffix : ''}`),
           row(copy.binary, binaryLine),
           row(copy.policy, status.policy.defaultMode.length > 0 ? `default_mode=${status.policy.defaultMode}` : copy.severityMode),
-          row(copy.audit, status.audit.enabled
-            ? copy.lines(status.audit.lines)
-            : status.audit.lines > 0 ? copy.auditOffOnDisk(status.audit.lines) : copy.noRecords),
+          row(copy.audit, status.audit.enabled ? copy.lines(status.audit.lines) : copy.noRecords),
         ),
 
         h('h3', { className: 'dsh-dcg__title' }, copy.policy),
@@ -711,8 +721,14 @@ window.__ModuleLoader__.load({
             disabled: busy !== undefined,
             onClick: () => run('install', '/action', { action: 'install' }, (result) => `已安装 dcg ${result.version}：${result.path}`),
           }, busy === 'install' ? copy.working : copy.install),
+          h('button', {
+            type: 'button',
+            className: 'dsh-dcg__btn',
+            disabled: busy !== undefined,
+            onClick: () => run('verify', '/action', { action: 'verify-binary' }, (result) => copy.verifyOk(result.version, result.source)),
+          }, busy === 'verify' ? copy.working : copy.verify),
         ),
-        busy === 'install' ? h('p', { className: 'dsh-dcg__note' }, copy.downloading) : null,
+        busy === 'install' || busy === 'verify' ? h('p', { className: 'dsh-dcg__note' }, copy.downloading) : null,
         outcome === undefined
           ? null
           : h(
@@ -883,8 +899,10 @@ window.__ModuleLoader__.load({
                         ),
                         h(
                           'span',
-                          { className: 'dsh-dcg__cmd', title: record.command ?? record.tool ?? '' },
-                          record.command ?? copy.commandMissing,
+                          { className: 'dsh-dcg__cmd', title: record.command ?? record.script ?? record.tool ?? '' },
+                          record.script === null || record.script === undefined
+                            ? record.command ?? copy.commandMissing
+                            : copy.scriptLine(record.script, record.command),
                         ),
                         record.ruleId === null || record.ruleId === undefined
                           ? null
