@@ -32,7 +32,7 @@
 | `failClosed` | `true` | 无法判定时是否拒绝 |
 | `onNotReady` | `"deny"` | `dcg` 未就绪时，命令类工具是否拒绝 |
 | `crossCheckDialects` | `"on-allow"` | 判定为 `allow` 时，用另一种方言再判一次并取更严的结果；`never` 关闭复核。设置页的「方言复核」即此项 |
-| `dryRun` | `false` | 只记录不拦截。与 `policy.defaultMode: log` 效果重叠，区别是不改动策略文件 |
+| `dryRun` | `false` | 观察模式：规则照常判定，但 deny/ask 不生效（一律放行），记录里额外写 `wouldBe`（本该怎样）与 `applied: "allow"`（实际怎样）。不改策略文件；`dcg` 无法判定、策略文件坏掉时仍然拒绝 |
 
 ## 规则包与日志
 
