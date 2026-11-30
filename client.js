@@ -22,6 +22,7 @@ window.__ModuleLoader__.load({
           label: 'Shell 守卫',
           subtitle: '每条 shell 命令执行前，先交给 DCG 判断它会不会造成破坏；读写文件这类工具不在它的范围内。',
           loading: '读取中…',
+          unauthorized: '这个页面只能在 DSH 的浏览器会话里用：本机其他进程直接请求这些接口会被拒绝。请在设置页里操作。',
           gate: '总开关',
           severityMode: 'dcg 默认',
           on: '已开启',
@@ -107,6 +108,7 @@ window.__ModuleLoader__.load({
           label: 'Shell guard',
           subtitle: 'Before each shell command runs, DCG decides whether it could do damage. File-editing tools are out of scope.',
           loading: 'Loading…',
+          unauthorized: 'This page only works inside the DSH browser session: a plain local request to these routes is refused. Use the settings page.',
           gate: 'Gate',
           severityMode: 'dcg default',
           on: 'On',
@@ -243,6 +245,9 @@ window.__ModuleLoader__.load({
         ...init,
       })
       const body = await response.json().catch(() => undefined)
+      // The carrier refuses a caller without the browser session; that is not a
+      // bug the reader can act on beyond opening the page in DSH itself.
+      if (response.status === 401 || response.status === 403) throw new Error(copy.unauthorized)
       if (!response.ok || body === undefined) throw new Error(body?.error ?? `HTTP ${response.status}`)
       return body
     }
