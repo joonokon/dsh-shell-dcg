@@ -172,7 +172,7 @@ await check('an unreadable script_path is denied without consulting dcg', async 
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   const outcome = await listeners[0].handler(
-    { name: 'ops_bash', arguments: { script_path: 'E:\\x.sh', description: 'x' }, callId: 'c' },
+    { name: 'ops_bash', arguments: { script_path: 'missing-in-workspace.sh', description: 'x' }, callId: 'c' },
     next,
   )
   assert.equal(outcome.kind, 'deny')

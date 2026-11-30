@@ -47,6 +47,7 @@ window.__ModuleLoader__.load({
           switchedOff: '已关闭。插件重启后不再注册监听。',
           notFound: '未安装',
           noRecords: '无记录',
+          auditOffOnDisk: (n) => `记录已关闭，磁盘上仍有 ${n} 条（可在下面清空）`,
           lines: (n) => `共 ${n} 条`,
           mode: '判定为危险时',
           modeOptions: [
@@ -140,6 +141,7 @@ window.__ModuleLoader__.load({
           switchedOff: 'Off. The plugin restarts and installs no listener.',
           notFound: 'not installed',
           noRecords: 'none',
+          auditOffOnDisk: (n) => `off — ${n} older records are still on disk (clear them below)`,
           lines: (n) => `${n} records`,
           mode: 'When a command looks dangerous',
           modeOptions: [
@@ -568,7 +570,9 @@ window.__ModuleLoader__.load({
           row(copy.phaseLabel, `${phaseOf(status)}${status.dryRun ? copy.dryRunSuffix : ''}`),
           row(copy.binary, binaryLine),
           row(copy.policy, status.policy.defaultMode.length > 0 ? `default_mode=${status.policy.defaultMode}` : copy.severityMode),
-          row(copy.audit, status.audit.enabled ? copy.lines(status.audit.lines) : copy.noRecords),
+          row(copy.audit, status.audit.enabled
+            ? copy.lines(status.audit.lines)
+            : status.audit.lines > 0 ? copy.auditOffOnDisk(status.audit.lines) : copy.noRecords),
         ),
 
         h('h3', { className: 'dsh-dcg__title' }, copy.policy),
