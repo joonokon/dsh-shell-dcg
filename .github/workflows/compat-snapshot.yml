@@ -29,9 +29,40 @@ permissions:
   contents: write
 
 jobs:
+  # The platform list is an input, but `jobs.<id>.if` cannot read `matrix` (the
+  # matrix is expanded after that condition is evaluated), and a matrix cannot be
+  # filtered by an input directly. So one cheap job turns the input into a matrix
+  # and the recording job consumes it.
+  plan:
+    name: plan platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const all = {
+              "win32-x64": { platform: "win32-x64", runner: "windows-latest", pattern: "*.zip" },
+              "linux-x64": { platform: "linux-x64", runner: "ubuntu-latest", pattern: "*.tar.xz" },
+            }
+            const wanted = (process.env.PLATFORMS || "linux-x64 win32-x64").split(/\s+/).filter(Boolean)
+            const unknown = wanted.filter((name) => all[name] === undefined)
+            if (unknown.length > 0) {
+              console.error(`unknown platform(s): ${unknown.join(", ")}; choose from ${Object.keys(all).join(", ")}`)
+              process.exit(1)
+            }
+            const include = wanted.map((name) => all[name])
+            console.log(`matrix=${JSON.stringify({ include })}`)
+          ' >> "$GITHUB_OUTPUT"
+
   record:
     name: record dcg (${{ matrix.platform }})
-    if: contains(format(' {0} ', inputs.platforms), format(' {0} ', matrix.platform))
+    needs: plan
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
@@ -40,14 +71,7 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: win32-x64
-            runner: windows-latest
-            pattern: '*.zip'
-          - platform: linux-x64
-            runner: ubuntu-latest
-            pattern: '*.tar.xz'
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -226,6 +250,6 @@ jobs:
             echo '::notice::nothing new to record'
             exit 0
           fi
-          git commit -m "test: 补齐 dcg 快照与发布摘要（${{ inputs.platforms }}）"
+          git commit -m "test: 补齐 dcg 快照与发布校验码（${{ inputs.platforms }}）"
           git push -u origin "$branch"
           echo "::notice title=branch pushed::${{ github.repository }}/compare/main...${branch}?expand=1"
