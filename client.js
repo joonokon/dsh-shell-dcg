@@ -20,9 +20,11 @@ window.__ModuleLoader__.load({
     const copy = zh
       ? {
           label: 'Shell 守卫',
-          subtitle: '每条 shell 命令执行前，先交给 DCG 判断它会不会造成破坏；读写文件这类工具不在它的范围内。',
+          subtitle:
+            '每条 shell 命令执行前，先交给 DCG 判断它会不会造成破坏；读写文件这类工具不在它的范围内。',
           loading: '读取中…',
-          unauthorized: '这个页面只能在 DSH 的浏览器会话里用：本机其他进程直接请求这些接口会被拒绝。请在设置页里操作。',
+          unauthorized:
+            '这个页面只能在 DSH 的浏览器会话里用：本机其他进程直接请求这些接口会被拒绝。请在设置页里操作。',
           gate: '总开关',
           phaseLabel: '守卫状态',
           phaseArmed: (version) => (version ? `已就绪 · dcg ${version}` : '已就绪'),
@@ -72,11 +74,14 @@ window.__ModuleLoader__.load({
             ['never', '单次判定'],
           ],
           crossCheckHints: {
-            'on-allow': '两种语法各判一次，取更严的结论。比单次慢一倍，放行约 80 ms 一次；工具名与实际执行的 shell 不一致时不会漏判。推荐。',
-            never: '只按工具名对应的语法判一次，约 40 ms 一次，最快。确认工具名与实际执行器一致（例如只用官方 shell 工具）时才选它。',
+            'on-allow':
+              '两种语法各判一次，取更严的结论。比单次慢一倍，放行约 80 ms 一次；工具名与实际执行的 shell 不一致时不会漏判。推荐。',
+            never:
+              '只按工具名对应的语法判一次，约 40 ms 一次，最快。确认工具名与实际执行器一致（例如只用官方 shell 工具）时才选它。',
           },
           packs: '额外启用的规则包',
-          packsHint: '基础规则（core）始终开启；这里只是增加更多类别，例如 database 覆盖数据库相关命令。',
+          packsHint:
+            '基础规则（core）始终开启；这里只是增加更多类别，例如 database 覆盖数据库相关命令。',
           packsLoading: '正在读取可用的规则包…',
           packsFailed: '暂时读不到规则包列表，可以直接填写包名；重启 DSH 后这里会变成勾选列表。',
           logs: '判定记录',
@@ -93,7 +98,8 @@ window.__ModuleLoader__.load({
             ['ask', '需审批及以上'],
             ['deny', '仅拒绝'],
           ],
-          recordLevelHint: '低于这一级的判定不写入文件。默认只留警告及以上：放行的命令太多，会把拒绝挤出保留额度。',
+          recordLevelHint:
+            '低于这一级的判定不写入文件。默认只留警告及以上：放行的命令太多，会把拒绝挤出保留额度。',
           showLimit: '显示条数',
           decisionsLabel: '显示的等级',
           decisionOptions: [
@@ -114,15 +120,21 @@ window.__ModuleLoader__.load({
           savedRetention: '已保存。下次写入判定记录时按新上限清理。',
           commandMissing: '（未记录命令）',
           scriptLine: (file, command) => {
-            const name = String(file).split(/[\\\\/]/).pop()
-            return command === null || command === undefined ? `脚本 ${name}` : `脚本 ${name} — ${command}`
+            const name = String(file)
+              .split(/[\\\\/]/)
+              .pop()
+            return command === null || command === undefined
+              ? `脚本 ${name}`
+              : `脚本 ${name} — ${command}`
           },
         }
       : {
           label: 'Shell guard',
-          subtitle: 'Before each shell command runs, DCG decides whether it could do damage. File-editing tools are out of scope.',
+          subtitle:
+            'Before each shell command runs, DCG decides whether it could do damage. File-editing tools are out of scope.',
           loading: 'Loading…',
-          unauthorized: 'This page only works inside the DSH browser session: a plain local request to these routes is refused. Use the settings page.',
+          unauthorized:
+            'This page only works inside the DSH browser session: a plain local request to these routes is refused. Use the settings page.',
           gate: 'Gate',
           phaseLabel: 'Guard state',
           phaseArmed: (version) => (version ? `ready · dcg ${version}` : 'ready'),
@@ -172,13 +184,17 @@ window.__ModuleLoader__.load({
             ['never', 'Single pass'],
           ],
           crossCheckHints: {
-            'on-allow': 'Judge once per dialect and keep the stricter answer. Twice as slow as a single pass, about 80 ms per allowed command; a tool whose name disagrees with its executor cannot slip through. Recommended.',
-            never: 'Judge once with the dialect the tool name maps to, about 40 ms per command, the fastest option. Pick it only when tool names and executors are known to match, e.g. official shells only.',
+            'on-allow':
+              'Judge once per dialect and keep the stricter answer. Twice as slow as a single pass, about 80 ms per allowed command; a tool whose name disagrees with its executor cannot slip through. Recommended.',
+            never:
+              'Judge once with the dialect the tool name maps to, about 40 ms per command, the fastest option. Pick it only when tool names and executors are known to match, e.g. official shells only.',
           },
           packs: 'Extra rule packs',
-          packsHint: 'The core rules are always on; ticking here only adds categories, e.g. database covers database commands.',
+          packsHint:
+            'The core rules are always on; ticking here only adds categories, e.g. database covers database commands.',
           packsLoading: 'Reading the available packs…',
-          packsFailed: 'The pack list is unavailable; type pack names instead. A DSH restart turns this into checkboxes.',
+          packsFailed:
+            'The pack list is unavailable; type pack names instead. A DSH restart turns this into checkboxes.',
           logs: 'Verdict records',
           logHint: 'allow passed · warn warned · ask waited for approval · deny refused',
           savePolicy: 'Save policy',
@@ -193,7 +209,8 @@ window.__ModuleLoader__.load({
             ['ask', 'Asks up'],
             ['deny', 'Denials only'],
           ],
-          recordLevelHint: 'Verdicts below this level are never written. The default keeps warnings and up: allowed commands would otherwise crowd the denials out of the retention budget.',
+          recordLevelHint:
+            'Verdicts below this level are never written. The default keeps warnings and up: allowed commands would otherwise crowd the denials out of the retention budget.',
           showLimit: 'Show',
           decisionsLabel: 'Show levels',
           decisionOptions: [
@@ -209,13 +226,18 @@ window.__ModuleLoader__.load({
           savedLog: 'Saved.',
           retentionDays: 'Keep days',
           retentionEntries: 'Max entries',
-          retentionHint: 'Past either limit the oldest records go first; trimming happens on the next write.',
+          retentionHint:
+            'Past either limit the oldest records go first; trimming happens on the next write.',
           saveRetention: 'Save',
           savedRetention: 'Saved. The next write trims to the new limits.',
           commandMissing: '(command not recorded)',
           scriptLine: (file, command) => {
-            const name = String(file).split(/[\\\\/]/).pop()
-            return command === null || command === undefined ? `script ${name}` : `script ${name} — ${command}`
+            const name = String(file)
+              .split(/[\\\\/]/)
+              .pop()
+            return command === null || command === undefined
+              ? `script ${name}`
+              : `script ${name} — ${command}`
           },
         }
 
@@ -276,7 +298,8 @@ window.__ModuleLoader__.load({
       // The carrier refuses a caller without the browser session; that is not a
       // bug the reader can act on beyond opening the page in DSH itself.
       if (response.status === 401 || response.status === 403) throw new Error(copy.unauthorized)
-      if (!response.ok || body === undefined) throw new Error(body?.error ?? `HTTP ${response.status}`)
+      if (!response.ok || body === undefined)
+        throw new Error(body?.error ?? `HTTP ${response.status}`)
       return body
     }
 
@@ -311,7 +334,9 @@ window.__ModuleLoader__.load({
     const clockOf = (ts) => {
       if (typeof ts !== 'string') return '--:--:--'
       const date = new Date(ts)
-      return Number.isNaN(date.getTime()) ? '--:--:--' : date.toLocaleTimeString(undefined, { hour12: false })
+      return Number.isNaN(date.getTime())
+        ? '--:--:--'
+        : date.toLocaleTimeString(undefined, { hour12: false })
     }
 
     /**
@@ -346,7 +371,13 @@ window.__ModuleLoader__.load({
       const ink = active ? 'var(--dsw-alias-brand-primary)' : 'currentColor'
       return h(
         'svg',
-        { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': true, style: { display: 'block' } },
+        {
+          viewBox: '0 0 24 24',
+          width: size,
+          height: size,
+          'aria-hidden': true,
+          style: { display: 'block' },
+        },
         h('path', {
           d: 'M12 3l7 3v6c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6z',
           fill: 'none',
@@ -434,7 +465,11 @@ window.__ModuleLoader__.load({
         try {
           const result = await request(path, { method: 'POST', body: JSON.stringify(body ?? {}) })
           if (result.ok === false) {
-            setOutcome({ kind: 'error', text: result.error ?? '操作失败', details: detailsOf(result) })
+            setOutcome({
+              kind: 'error',
+              text: result.error ?? '操作失败',
+              details: detailsOf(result),
+            })
           } else {
             setOutcome({ kind: 'info', text: describe(result), details: detailsOf(result) })
             await load()
@@ -450,7 +485,9 @@ window.__ModuleLoader__.load({
 
       /** Doctor answers with per-check lines; nothing else does. */
       const detailsOf = (result) =>
-        Array.isArray(result.checks) ? result.checks.map((entry) => `${entry.ok ? '✓' : '✗'} ${entry.id}: ${entry.detail}`) : []
+        Array.isArray(result.checks)
+          ? result.checks.map((entry) => `${entry.ok ? '✓' : '✗'} ${entry.id}: ${entry.detail}`)
+          : []
 
       const toggle = () =>
         run('toggle', '/config', { enabled: !(status?.enabled ?? false) }, (result) =>
@@ -477,16 +514,28 @@ window.__ModuleLoader__.load({
       const saveRetention = async () => {
         const days = retention?.days ?? status?.audit.retentionDays ?? 30
         const entries = retention?.entries ?? status?.audit.retentionEntries ?? 2000
-        const result = await run('retention', '/config', { audit: { retentionDays: days, retentionEntries: entries } }, () => copy.savedRetention)
+        const result = await run(
+          'retention',
+          '/config',
+          { audit: { retentionDays: days, retentionEntries: entries } },
+          () => copy.savedRetention,
+        )
         if (result?.ok === true) setRetention(undefined)
       }
 
       const toggleLog = async () => {
-        await run('log', '/config', { audit: { enabled: !(status?.audit.enabled ?? false) } }, () => copy.savedLog)
+        await run(
+          'log',
+          '/config',
+          { audit: { enabled: !(status?.audit.enabled ?? false) } },
+          () => copy.savedLog,
+        )
       }
 
       const clearLog = async () => {
-        await run('clear', '/action', { action: 'clear-audit' }, (result) => copy.cleared(result.removed))
+        await run('clear', '/action', { action: 'clear-audit' }, (result) =>
+          copy.cleared(result.removed),
+        )
       }
 
       // The three panel controls persist on change: they are view settings the
@@ -495,7 +544,9 @@ window.__ModuleLoader__.load({
 
       const toggleDecision = (level) => {
         const current = status?.audit.decisions ?? []
-        const next = current.includes(level) ? current.filter((entry) => entry !== level) : [...current, level]
+        const next = current.includes(level)
+          ? current.filter((entry) => entry !== level)
+          : [...current, level]
         return saveAudit({ decisions: LEVELS.filter((entry) => next.includes(entry)) })
       }
 
@@ -508,7 +559,11 @@ window.__ModuleLoader__.load({
       }
 
       if (status === undefined) {
-        return h('div', { className: 'dsh-dcg' }, h('p', { className: 'dsh-dcg__hint' }, loadError ?? copy.loading))
+        return h(
+          'div',
+          { className: 'dsh-dcg' },
+          h('p', { className: 'dsh-dcg__hint' }, loadError ?? copy.loading),
+        )
       }
 
       const recent = status.audit.recent ?? []
@@ -518,7 +573,9 @@ window.__ModuleLoader__.load({
       const recordLevel = status.audit.record ?? 'warn'
       const shownLimit = status.audit.limit ?? 20
       const binaryLine =
-        status.binary.path === null ? copy.notFound : `dcg ${status.binary.version ?? '?'} · ${status.binary.path}`
+        status.binary.path === null
+          ? copy.notFound
+          : `dcg ${status.binary.version ?? '?'} · ${status.binary.path}`
       const categories = catalog === undefined ? [] : categoriesOf(catalog)
 
       const row = (key, value, mono) =>
@@ -573,7 +630,9 @@ window.__ModuleLoader__.load({
                     width: 16,
                     height: 16,
                     borderRadius: '50%',
-                    background: status.enabled ? 'var(--dsw-alias-label-primary-foreground, #fff)' : 'var(--dsw-alias-label-tertiary)',
+                    background: status.enabled
+                      ? 'var(--dsw-alias-label-primary-foreground, #fff)'
+                      : 'var(--dsw-alias-label-tertiary)',
                   },
                 }),
               ),
@@ -581,7 +640,12 @@ window.__ModuleLoader__.load({
           ),
           row(copy.phaseLabel, `${phaseOf(status)}${status.dryRun ? copy.dryRunSuffix : ''}`),
           row(copy.binary, binaryLine),
-          row(copy.policy, status.policy.defaultMode.length > 0 ? `default_mode=${status.policy.defaultMode}` : copy.severityMode),
+          row(
+            copy.policy,
+            status.policy.defaultMode.length > 0
+              ? `default_mode=${status.policy.defaultMode}`
+              : copy.severityMode,
+          ),
           row(copy.audit, status.audit.enabled ? copy.lines(status.audit.lines) : copy.noRecords),
         ),
 
@@ -613,8 +677,11 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'dsh-dcg__row', style: { borderBottom: 'none', paddingBottom: 0 } },
-            h('span', { className: 'dsh-dcg__hint', style: { margin: 0 } },
-              copy.modeHints[mode ?? status.policy.defaultMode ?? ''] ?? ''),
+            h(
+              'span',
+              { className: 'dsh-dcg__hint', style: { margin: 0 } },
+              copy.modeHints[mode ?? status.policy.defaultMode ?? ''] ?? '',
+            ),
           ),
           h(
             'div',
@@ -629,7 +696,8 @@ window.__ModuleLoader__.load({
                   {
                     key: value,
                     type: 'button',
-                    'aria-pressed': (crossCheck ?? status.crossCheckDialects ?? 'on-allow') === value,
+                    'aria-pressed':
+                      (crossCheck ?? status.crossCheckDialects ?? 'on-allow') === value,
                     onClick: () => setCrossCheck(value),
                   },
                   label,
@@ -640,12 +708,18 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'dsh-dcg__row', style: { borderBottom: 'none', paddingBottom: 0 } },
-            h('span', { className: 'dsh-dcg__hint', style: { margin: 0 } },
-              copy.crossCheckHints[crossCheck ?? status.crossCheckDialects ?? 'on-allow'] ?? ''),
+            h(
+              'span',
+              { className: 'dsh-dcg__hint', style: { margin: 0 } },
+              copy.crossCheckHints[crossCheck ?? status.crossCheckDialects ?? 'on-allow'] ?? '',
+            ),
           ),
           h(
             'div',
-            { className: 'dsh-dcg__row', style: { flexDirection: 'column', alignItems: 'stretch', gap: 4 } },
+            {
+              className: 'dsh-dcg__row',
+              style: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+            },
             h(
               'button',
               {
@@ -661,12 +735,24 @@ window.__ModuleLoader__.load({
             showPacks
               ? catalog === undefined
                 ? catalogError === undefined
-                  ? h('p', { className: 'dsh-dcg__hint', style: { margin: '0 0 12px' } }, copy.packsLoading)
+                  ? h(
+                      'p',
+                      { className: 'dsh-dcg__hint', style: { margin: '0 0 12px' } },
+                      copy.packsLoading,
+                    )
                   : h(
                       'div',
                       { style: { padding: '0 0 12px' } },
-                      h('p', { className: 'dsh-dcg__hint', style: { margin: '0 0 4px' } }, copy.packsFailed),
-                      h('p', { className: 'dsh-dcg__detail', style: { margin: '0 0 8px' } }, catalogError),
+                      h(
+                        'p',
+                        { className: 'dsh-dcg__hint', style: { margin: '0 0 4px' } },
+                        copy.packsFailed,
+                      ),
+                      h(
+                        'p',
+                        { className: 'dsh-dcg__detail', style: { margin: '0 0 8px' } },
+                        catalogError,
+                      ),
                       // Without the catalog, a text field still allows editing; the
                       // route needs a Host restart to serve the checkbox list.
                       h('input', {
@@ -701,41 +787,84 @@ window.__ModuleLoader__.load({
                     ),
                   )
               : null,
-            h('span', { className: 'dsh-dcg__hint', style: { margin: '0 0 12px' } }, copy.packsHint),
+            h(
+              'span',
+              { className: 'dsh-dcg__hint', style: { margin: '0 0 12px' } },
+              copy.packsHint,
+            ),
           ),
         ),
         h(
           'div',
           { className: 'dsh-dcg__actions' },
-          h('button', { type: 'button', className: 'dsh-dcg__btn', disabled: busy !== undefined, onClick: savePolicy },
-            busy === 'save' ? copy.working : copy.savePolicy),
-          h('button', {
-            type: 'button',
-            className: 'dsh-dcg__btn',
-            disabled: busy !== undefined,
-            onClick: () => run('doctor', '/action', { action: 'doctor' }, (result) => (result.ok === true ? `自检通过 · dcg ${result.version}` : '自检未通过')),
-          }, busy === 'doctor' ? copy.working : copy.doctor),
-          h('button', {
-            type: 'button',
-            className: 'dsh-dcg__btn',
-            disabled: busy !== undefined,
-            onClick: () => run('install', '/action', { action: 'install' }, (result) => `已安装 dcg ${result.version}：${result.path}`),
-          }, busy === 'install' ? copy.working : copy.install),
-          h('button', {
-            type: 'button',
-            className: 'dsh-dcg__btn',
-            disabled: busy !== undefined,
-            onClick: () => run('verify', '/action', { action: 'verify-binary' }, (result) => copy.verifyOk(result.version, result.source)),
-          }, busy === 'verify' ? copy.working : copy.verify),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-dcg__btn',
+              disabled: busy !== undefined,
+              onClick: savePolicy,
+            },
+            busy === 'save' ? copy.working : copy.savePolicy,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-dcg__btn',
+              disabled: busy !== undefined,
+              onClick: () =>
+                run('doctor', '/action', { action: 'doctor' }, (result) =>
+                  result.ok === true ? `自检通过 · dcg ${result.version}` : '自检未通过',
+                ),
+            },
+            busy === 'doctor' ? copy.working : copy.doctor,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-dcg__btn',
+              disabled: busy !== undefined,
+              onClick: () =>
+                run(
+                  'install',
+                  '/action',
+                  { action: 'install' },
+                  (result) => `已安装 dcg ${result.version}：${result.path}`,
+                ),
+            },
+            busy === 'install' ? copy.working : copy.install,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-dcg__btn',
+              disabled: busy !== undefined,
+              onClick: () =>
+                run('verify', '/action', { action: 'verify-binary' }, (result) =>
+                  copy.verifyOk(result.version, result.source),
+                ),
+            },
+            busy === 'verify' ? copy.working : copy.verify,
+          ),
         ),
-        busy === 'install' || busy === 'verify' ? h('p', { className: 'dsh-dcg__note' }, copy.downloading) : null,
+        busy === 'install' || busy === 'verify'
+          ? h('p', { className: 'dsh-dcg__note' }, copy.downloading)
+          : null,
         outcome === undefined
           ? null
           : h(
               'div',
-              { role: outcome.kind === 'error' ? 'alert' : 'status', className: outcome.kind === 'error' ? 'dsh-dcg__alert' : 'dsh-dcg__info' },
+              {
+                role: outcome.kind === 'error' ? 'alert' : 'status',
+                className: outcome.kind === 'error' ? 'dsh-dcg__alert' : 'dsh-dcg__info',
+              },
               h('div', null, outcome.text),
-              ...(outcome.details ?? []).map((line, index) => h('div', { key: `d${index}`, className: 'dsh-dcg__detail' }, line)),
+              ...(outcome.details ?? []).map((line, index) =>
+                h('div', { key: `d${index}`, className: 'dsh-dcg__detail' }, line),
+              ),
             ),
 
         h('h3', { className: 'dsh-dcg__title' }, copy.auditSettings),
@@ -764,7 +893,9 @@ window.__ModuleLoader__.load({
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: status.audit.enabled ? 'flex-end' : 'flex-start',
-                  background: status.audit.enabled ? 'var(--dsw-alias-brand-primary)' : 'transparent',
+                  background: status.audit.enabled
+                    ? 'var(--dsw-alias-brand-primary)'
+                    : 'transparent',
                   borderColor: status.audit.enabled ? 'transparent' : 'var(--dsw-alias-border-l2)',
                 },
               },
@@ -773,17 +904,30 @@ window.__ModuleLoader__.load({
                   width: 16,
                   height: 16,
                   borderRadius: '50%',
-                  background: status.audit.enabled ? 'var(--dsw-alias-label-primary-foreground, #fff)' : 'var(--dsw-alias-label-tertiary)',
+                  background: status.audit.enabled
+                    ? 'var(--dsw-alias-label-primary-foreground, #fff)'
+                    : 'var(--dsw-alias-label-tertiary)',
                 },
               }),
             ),
           ),
           h(
             'div',
-            { className: 'dsh-dcg__row', style: { flexDirection: 'column', alignItems: 'stretch', gap: 8 } },
+            {
+              className: 'dsh-dcg__row',
+              style: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+            },
             h(
               'div',
-              { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' } },
+              {
+                style: {
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                  flexWrap: 'wrap',
+                },
+              },
               h('span', { className: 'dsh-dcg__key' }, copy.recordLevel),
               h(
                 'div',
@@ -807,11 +951,17 @@ window.__ModuleLoader__.load({
           ),
           h(
             'div',
-            { className: 'dsh-dcg__row', style: { flexDirection: 'column', alignItems: 'stretch', gap: 8 } },
+            {
+              className: 'dsh-dcg__row',
+              style: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+            },
             h('span', { className: 'dsh-dcg__key' }, copy.decisionsLabel),
             h(
               'div',
-              { className: 'dsh-dcg__grid', style: { padding: 0, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' } },
+              {
+                className: 'dsh-dcg__grid',
+                style: { padding: 0, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
+              },
               ...copy.decisionOptions.map(([value, label]) =>
                 h(
                   'label',
@@ -840,20 +990,34 @@ window.__ModuleLoader__.load({
                 max: 3650,
                 className: 'dsh-dcg__number',
                 value: retention?.days ?? status.audit.retentionDays,
-                onChange: (event) => setRetention({ ...(retention ?? {}), days: Number(event.target.value) }),
+                onChange: (event) =>
+                  setRetention({ ...(retention ?? {}), days: Number(event.target.value) }),
               }),
-              h('span', { className: 'dsh-dcg__key', style: { marginLeft: 8 } }, copy.retentionEntries),
+              h(
+                'span',
+                { className: 'dsh-dcg__key', style: { marginLeft: 8 } },
+                copy.retentionEntries,
+              ),
               h('input', {
                 type: 'number',
                 min: 10,
                 max: 100000,
                 className: 'dsh-dcg__number',
                 value: retention?.entries ?? status.audit.retentionEntries,
-                onChange: (event) => setRetention({ ...(retention ?? {}), entries: Number(event.target.value) }),
+                onChange: (event) =>
+                  setRetention({ ...(retention ?? {}), entries: Number(event.target.value) }),
               }),
             ),
-            h('button', { type: 'button', className: 'dsh-dcg__btn', disabled: busy !== undefined, onClick: saveRetention },
-              busy === 'retention' ? copy.working : copy.saveRetention),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-dcg__btn',
+                disabled: busy !== undefined,
+                onClick: saveRetention,
+              },
+              busy === 'retention' ? copy.working : copy.saveRetention,
+            ),
           ),
           h(
             'div',
@@ -864,7 +1028,12 @@ window.__ModuleLoader__.load({
 
         h(
           'button',
-          { type: 'button', className: 'dsh-dcg__disclose dsh-dcg__title', 'aria-expanded': showLog, onClick: () => setShowLog(!showLog) },
+          {
+            type: 'button',
+            className: 'dsh-dcg__disclose dsh-dcg__title',
+            'aria-expanded': showLog,
+            onClick: () => setShowLog(!showLog),
+          },
           h('span', { style: { width: 10, display: 'inline-block' } }, showLog ? '▾' : '▸'),
           copy.logs,
           h('span', { className: 'dsh-dcg__count' }, copy.lines(status.audit.lines)),
@@ -875,41 +1044,63 @@ window.__ModuleLoader__.load({
               null,
               h(
                 'div',
-                { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '8px 0' } },
+                {
+                  style: {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    margin: '8px 0',
+                  },
+                },
                 h('span', { className: 'dsh-dcg__hint', style: { margin: 0 } }, copy.logHint),
-                h('button', { type: 'button', className: 'dsh-dcg__btn', disabled: busy !== undefined, onClick: clearLog },
-                  busy === 'clear' ? copy.working : copy.clearLog),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-dcg__btn',
+                    disabled: busy !== undefined,
+                    onClick: clearLog,
+                  },
+                  busy === 'clear' ? copy.working : copy.clearLog,
+                ),
               ),
               shownDecisions.length === 0
                 ? h('p', { className: 'dsh-dcg__hint' }, copy.noSelection)
                 : recent.length === 0
-                ? h('p', { className: 'dsh-dcg__hint' }, copy.empty)
-                : h(
-                    'div',
-                    { className: 'dsh-dcg__card' },
-                    ...recent.map((record, index) =>
-                      h(
-                        'div',
-                        { key: `${record.ts ?? index}-${index}`, className: 'dsh-dcg__log' },
-                        h('span', { className: 'dsh-dcg__mono' }, clockOf(record.ts)),
+                  ? h('p', { className: 'dsh-dcg__hint' }, copy.empty)
+                  : h(
+                      'div',
+                      { className: 'dsh-dcg__card' },
+                      ...recent.map((record, index) =>
                         h(
-                          'span',
-                          { className: pillClass(record.decision), title: record.decision ?? undefined },
-                          pillText(record),
+                          'div',
+                          { key: `${record.ts ?? index}-${index}`, className: 'dsh-dcg__log' },
+                          h('span', { className: 'dsh-dcg__mono' }, clockOf(record.ts)),
+                          h(
+                            'span',
+                            {
+                              className: pillClass(record.decision),
+                              title: record.decision ?? undefined,
+                            },
+                            pillText(record),
+                          ),
+                          h(
+                            'span',
+                            {
+                              className: 'dsh-dcg__cmd',
+                              title: record.command ?? record.script ?? record.tool ?? '',
+                            },
+                            record.script === null || record.script === undefined
+                              ? (record.command ?? copy.commandMissing)
+                              : copy.scriptLine(record.script, record.command),
+                          ),
+                          record.ruleId === null || record.ruleId === undefined
+                            ? null
+                            : h('span', { className: 'dsh-dcg__rule' }, record.ruleId),
                         ),
-                        h(
-                          'span',
-                          { className: 'dsh-dcg__cmd', title: record.command ?? record.script ?? record.tool ?? '' },
-                          record.script === null || record.script === undefined
-                            ? record.command ?? copy.commandMissing
-                            : copy.scriptLine(record.script, record.command),
-                        ),
-                        record.ruleId === null || record.ruleId === undefined
-                          ? null
-                          : h('span', { className: 'dsh-dcg__rule' }, record.ruleId),
                       ),
                     ),
-                  ),
               h(
                 'div',
                 { className: 'dsh-dcg__row', style: { borderBottom: 'none', paddingTop: 12 } },
@@ -943,7 +1134,10 @@ window.__ModuleLoader__.load({
         ctx.effect(
           () =>
             ctx.slots.inject('settings.section', () =>
-              ctx.slots.register({ name: 'settings.section', id: 'dsh-shell-dcg', order: 70, label: copy.label }, Section),
+              ctx.slots.register(
+                { name: 'settings.section', id: 'dsh-shell-dcg', order: 70, label: copy.label },
+                Section,
+              ),
             ),
           'dsh-shell-dcg: settings page',
         )
@@ -953,7 +1147,10 @@ window.__ModuleLoader__.load({
         ctx.effect(
           () =>
             ctx.slots.inject('settings.section.icon', () =>
-              ctx.slots.register({ name: 'settings.section.icon', id: 'dsh-shell-dcg' }, SectionIcon),
+              ctx.slots.register(
+                { name: 'settings.section.icon', id: 'dsh-shell-dcg' },
+                SectionIcon,
+              ),
             ),
           'dsh-shell-dcg: settings section icon',
         )

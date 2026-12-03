@@ -67,7 +67,14 @@ const DEFAULT_FAMILY = 'plugin'
  * Fields dropped before storing an answer: prose that changes without changing
  * behaviour, and per-response copies of what the snapshot header already says.
  */
-const OMITTED = new Set(['reason', 'explanation', 'command', 'dcg_version', 'robot_mode', 'schema_version'])
+const OMITTED = new Set([
+  'reason',
+  'explanation',
+  'command',
+  'dcg_version',
+  'robot_mode',
+  'schema_version',
+])
 
 const platformOf = (platform = process.platform, arch = process.arch) => `${platform}-${arch}`
 
@@ -134,7 +141,8 @@ const baseArgs = (dialect, family) => [
 /** One normalized answer, or an error marker when the binary misbehaved. */
 function judge(bin, command, dialect, family) {
   const run = ask(bin, baseArgs(dialect, family), command)
-  if (run.error !== undefined) return { error: run.error.code ?? run.error.message, exitCode: run.status ?? null }
+  if (run.error !== undefined)
+    return { error: run.error.code ?? run.error.message, exitCode: run.status ?? null }
   let parsed
   try {
     parsed = JSON.parse(run.stdout)
@@ -184,7 +192,8 @@ function cases() {
   return { corpus, cases: out }
 }
 
-const snapshotPath = (platform, version, family) => path.join(snapshotDir, platform, `${version}-${family}.json`)
+const snapshotPath = (platform, version, family) =>
+  path.join(snapshotDir, platform, `${version}-${family}.json`)
 
 /** Snapshots for one platform, grouped by family and sorted by version. */
 function snapshotsFor(platform) {
@@ -196,7 +205,11 @@ function snapshotsFor(platform) {
     .map((file) => {
       const stem = file.slice(0, -'.json'.length)
       const cut = stem.lastIndexOf('-')
-      return { version: stem.slice(0, cut), family: stem.slice(cut + 1), file: path.join(dir, file) }
+      return {
+        version: stem.slice(0, cut),
+        family: stem.slice(cut + 1),
+        file: path.join(dir, file),
+      }
     })
     .filter((entry) => FAMILIES[entry.family] !== undefined)
     .sort((a, b) => compareVersions(a.version, b.version))
@@ -219,7 +232,10 @@ function allSnapshots() {
 }
 
 function corpusHashes() {
-  return { corpus: sha256(canonical(readJson(corpusFile))), packs: sha256(canonical(readJson(packsFile))) }
+  return {
+    corpus: sha256(canonical(readJson(corpusFile))),
+    packs: sha256(canonical(readJson(packsFile))),
+  }
 }
 
 // -- commands -----------------------------------------------------------------
@@ -291,7 +307,9 @@ function commandSnapshot(bin, family, explicitPlatform) {
   const target = snapshotPath(platform, version, family)
   fs.mkdirSync(path.dirname(target), { recursive: true })
   fs.writeFileSync(target, canonical(body))
-  console.log(`${version} on ${platform} [${family}]: ${Object.keys(results).length} answers → ${path.relative(root, target)}`)
+  console.log(
+    `${version} on ${platform} [${family}]: ${Object.keys(results).length} answers → ${path.relative(root, target)}`,
+  )
 }
 
 function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
@@ -330,7 +348,8 @@ function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
   }
 
   const familyPlan = plan.families?.[active] ?? {}
-  const mustHit = familyPlan.allPacks === true ? packs.map((pack) => pack.id) : (familyPlan.mustHit ?? [])
+  const mustHit =
+    familyPlan.allPacks === true ? packs.map((pack) => pack.id) : (familyPlan.mustHit ?? [])
   const mustStayQuiet = familyPlan.allPacks === true ? [] : (familyPlan.mustStayQuiet ?? [])
 
   const need = limits.enabledHits ?? 2
@@ -340,7 +359,9 @@ function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
   const extra = new Set(plan.extraPacks ?? [])
   for (const id of hits.keys()) {
     if (!known.has(id) && !extra.has(id)) {
-      problems.push(`${id}: the snapshot reports this pack, but it is neither in the catalog nor in coverage.json extraPacks`)
+      problems.push(
+        `${id}: the snapshot reports this pack, but it is neither in the catalog nor in coverage.json extraPacks`,
+      )
     }
   }
 
@@ -354,21 +375,28 @@ function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
     if (!known.has(pack)) problems.push(`shadowed: ${pack} is not in the catalog`)
     if (waivers[pack] !== undefined) problems.push(`${pack}: both shadowed and waived`)
     if ((hits.get(pack) ?? []).length > 0) {
-      problems.push(`${pack}: declared shadowed (${reason}) but the snapshot does hit it; drop the waiver`)
+      problems.push(
+        `${pack}: declared shadowed (${reason}) but the snapshot does hit it; drop the waiver`,
+      )
     }
   }
-  for (const pack of Object.keys(waivers)) if (!known.has(pack)) problems.push(`waivers: ${pack} is not in the catalog`)
+  for (const pack of Object.keys(waivers))
+    if (!known.has(pack)) problems.push(`waivers: ${pack} is not in the catalog`)
 
   for (const pack of mustHit) {
-    if ((corpus.packs[pack] ?? []).length === 0) problems.push(`${pack}: declared mustHit but the corpus has no case for it`)
+    if ((corpus.packs[pack] ?? []).length === 0)
+      problems.push(`${pack}: declared mustHit but the corpus has no case for it`)
     if (shadowed[pack] !== undefined) continue
     const got = hits.get(pack) ?? []
     if (waivers[pack] !== undefined) {
-      if (got.length === 0) problems.push(`${pack}: waived (${waivers[pack]}) but the corpus does not reach it at all`)
+      if (got.length === 0)
+        problems.push(`${pack}: waived (${waivers[pack]}) but the corpus does not reach it at all`)
       continue
     }
     if (got.length < need) {
-      problems.push(`${pack}: ${got.length} hit(s), need ${need} — the corpus does not reach this pack`)
+      problems.push(
+        `${pack}: ${got.length} hit(s), need ${need} — the corpus does not reach this pack`,
+      )
     }
   }
 
@@ -377,7 +405,9 @@ function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
   // same command" comes down to once dcg's own answer is the source of truth.
   // It is per family, because the default install only ever denies.
   const allHits = [...hits.values()].flat()
-  const seeSeverities = new Set(allHits.map((entry) => entry.severity).filter((value) => value !== undefined))
+  const seeSeverities = new Set(
+    allHits.map((entry) => entry.severity).filter((value) => value !== undefined),
+  )
   const seeDecisions = new Set(allHits.map((entry) => entry.decision))
   const globalPlan = familyPlan.global ?? {}
   for (const severity of globalPlan.severities ?? []) {
@@ -387,14 +417,20 @@ function commandCoverage(file, family, platform = PRIMARY_PLATFORM) {
     if (!seeDecisions.has(decision)) problems.push(`no case produces decision ${decision}`)
   }
   for (const pack of mustStayQuiet) {
-    if ((corpus.packs[pack] ?? []).length < (limits.disabledCases ?? 1)) problems.push(`${pack}: declared quiet but has no case`)
+    if ((corpus.packs[pack] ?? []).length < (limits.disabledCases ?? 1))
+      problems.push(`${pack}: declared quiet but has no case`)
     const got = hits.get(pack) ?? []
-    if (got.length > 0) problems.push(`${pack}: ${got.length} hit(s) although it is expected to be off by default (${got[0].key})`)
+    if (got.length > 0)
+      problems.push(
+        `${pack}: ${got.length} hit(s) although it is expected to be off by default (${got[0].key})`,
+      )
   }
 
   const covered = mustHit.filter((pack) => (hits.get(pack) ?? []).length >= need).length
   console.log(`${path.relative(root, target)} [${active}]`)
-  console.log(`packs exercised: ${covered}/${mustHit.length} must-hit, ${mustStayQuiet.length} must stay quiet`)
+  console.log(
+    `packs exercised: ${covered}/${mustHit.length} must-hit, ${mustStayQuiet.length} must stay quiet`,
+  )
   if (problems.length > 0) {
     for (const problem of problems) console.error(`  ${problem}`)
     console.error(`\n${problems.length} coverage problem(s)`)
@@ -442,18 +478,24 @@ function commandCheck() {
   // in unexercised: the run fails until someone decides which side it belongs on.
   for (const [name, familyPlan] of Object.entries(plan.families ?? {})) {
     if (FAMILIES[name] === undefined) note(`coverage: unknown family ${name}`)
-    for (const pack of familyPlan.mustHit ?? []) if (!packIds.has(pack)) note(`coverage: ${name}.mustHit names unknown pack ${pack}`)
-    for (const pack of familyPlan.mustStayQuiet ?? []) if (!packIds.has(pack)) note(`coverage: ${name}.mustStayQuiet names unknown pack ${pack}`)
+    for (const pack of familyPlan.mustHit ?? [])
+      if (!packIds.has(pack)) note(`coverage: ${name}.mustHit names unknown pack ${pack}`)
+    for (const pack of familyPlan.mustStayQuiet ?? [])
+      if (!packIds.has(pack)) note(`coverage: ${name}.mustStayQuiet names unknown pack ${pack}`)
   }
   const defaultsPlan = plan.families?.[DEFAULT_FAMILY] ?? {}
   const mustHit = new Set(defaultsPlan.mustHit ?? [])
   const quiet = new Set(defaultsPlan.mustStayQuiet ?? [])
   const extraPacks = new Set(plan.extraPacks ?? [])
-  for (const id of extraPacks) if (packIds.has(id)) note(`coverage: ${id} is in the catalog, so it does not belong in extraPacks`)
-  for (const pack of mustHit) if (quiet.has(pack)) note(`coverage: ${pack} is both mustHit and mustStayQuiet`)
+  for (const id of extraPacks)
+    if (packIds.has(id))
+      note(`coverage: ${id} is in the catalog, so it does not belong in extraPacks`)
+  for (const pack of mustHit)
+    if (quiet.has(pack)) note(`coverage: ${pack} is both mustHit and mustStayQuiet`)
   if (defaultsPlan.allPacks !== true) {
     for (const pack of packIds) {
-      if (!mustHit.has(pack) && !quiet.has(pack)) note(`coverage: pack ${pack} is unclassified; add it to mustHit or mustStayQuiet`)
+      if (!mustHit.has(pack) && !quiet.has(pack))
+        note(`coverage: pack ${pack} is unclassified; add it to mustHit or mustStayQuiet`)
     }
   }
   for (const pack of Object.keys(corpus.packs)) {
@@ -473,14 +515,20 @@ function commandCheck() {
     for (const { version, body, file } of group.list) {
       const where = path.relative(root, file)
       if (body.dcg !== version) note(`${where}: header says ${body.dcg}, filename says ${version}`)
-      if (body.platform !== group.platform) note(`${where}: header says ${body.platform}, directory says ${group.platform}`)
-      if (body.family !== group.family) note(`${where}: header says ${body.family}, filename says ${group.family}`)
-      if (body.corpus !== hashes.corpus) note(`${where}: corpus changed since this snapshot; regenerate it`)
-      if (body.packs !== hashes.packs) note(`${where}: pack catalog changed since this snapshot; regenerate it`)
+      if (body.platform !== group.platform)
+        note(`${where}: header says ${body.platform}, directory says ${group.platform}`)
+      if (body.family !== group.family)
+        note(`${where}: header says ${body.family}, filename says ${group.family}`)
+      if (body.corpus !== hashes.corpus)
+        note(`${where}: corpus changed since this snapshot; regenerate it`)
+      if (body.packs !== hashes.packs)
+        note(`${where}: pack catalog changed since this snapshot; regenerate it`)
       for (const [key, answer] of Object.entries(body.results)) {
         const id = answer?.pack_id
         if (id === undefined || packIds.has(id) || extraPacks.has(id)) continue
-        note(`${where}: ${key} reports unknown pack ${id}; add it to coverage.json extraPacks or regenerate the catalog`)
+        note(
+          `${where}: ${key} reports unknown pack ${id}; add it to coverage.json extraPacks or regenerate the catalog`,
+        )
       }
     }
 
@@ -488,13 +536,16 @@ function commandCheck() {
       const older = group.list[index - 1]
       const newer = group.list[index]
       const differs = Object.keys(newer.body.results).filter(
-        (entry) => JSON.stringify(newer.body.results[entry]) !== JSON.stringify(older.body.results[entry]),
+        (entry) =>
+          JSON.stringify(newer.body.results[entry]) !== JSON.stringify(older.body.results[entry]),
       )
       if (differs.length === 0) continue
       const waived = compareVersions(older.version, minVersion) < 0
       const detail = `${key}: ${older.version} → ${newer.version} differs in ${differs.length} answer(s) (${differs.slice(0, 3).join(', ')}${differs.length > 3 ? '…' : ''})`
       if (waived) {
-        console.log(`note: ${detail}; allowed because minVersion ${minVersion} is past ${older.version}`)
+        console.log(
+          `note: ${detail}; allowed because minVersion ${minVersion} is past ${older.version}`,
+        )
       } else {
         note(`${detail}; raise minVersion above ${older.version} or update the corpus deliberately`)
       }
@@ -502,19 +553,26 @@ function commandCheck() {
   }
 
   const defaultsChain = grouped.get(`${PRIMARY_PLATFORM}|${DEFAULT_FAMILY}`)?.list ?? []
-  if (defaultsChain.length === 0) note(`no ${DEFAULT_FAMILY} snapshot for the primary platform ${PRIMARY_PLATFORM}`)
+  if (defaultsChain.length === 0)
+    note(`no ${DEFAULT_FAMILY} snapshot for the primary platform ${PRIMARY_PLATFORM}`)
   if (!defaultsChain.some((entry) => entry.version === PINNED_VERSION)) {
-    note(`${PRIMARY_PLATFORM}/${DEFAULT_FAMILY}: no snapshot for the pinned version ${PINNED_VERSION}`)
+    note(
+      `${PRIMARY_PLATFORM}/${DEFAULT_FAMILY}: no snapshot for the pinned version ${PINNED_VERSION}`,
+    )
   }
 
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL ${problem}`)
-    console.error(`\n${problems.length} problem(s); minVersion is ${minVersion}, pinned is ${PINNED_VERSION}`)
+    console.error(
+      `\n${problems.length} problem(s); minVersion is ${minVersion}, pinned is ${PINNED_VERSION}`,
+    )
     process.exitCode = 1
     return
   }
   const total = [...grouped.values()].reduce((sum, group) => sum + group.list.length, 0)
-  console.log(`ok: ${total} snapshot(s) in ${grouped.size} chain(s), corpus and catalog match, chains unbroken (minVersion ${minVersion})`)
+  console.log(
+    `ok: ${total} snapshot(s) in ${grouped.size} chain(s), corpus and catalog match, chains unbroken (minVersion ${minVersion})`,
+  )
 }
 
 // -- entry point --------------------------------------------------------------
@@ -550,14 +608,18 @@ switch (command) {
     commandPolicy()
     break
   case 'snapshot':
-    if (positional[0] === undefined) throw new Error('usage: node tools/compat.mjs snapshot <bin> [--family defaults|all] [--platform win32-x64]')
+    if (positional[0] === undefined)
+      throw new Error(
+        'usage: node tools/compat.mjs snapshot <bin> [--family defaults|all] [--platform win32-x64]',
+      )
     commandSnapshot(positional[0], family, option('platform'))
     break
   case 'coverage':
     commandCoverage(positional[0], family, option('platform', PRIMARY_PLATFORM))
     break
   case 'diff':
-    if (positional[0] === undefined || positional[1] === undefined) throw new Error('usage: node tools/compat.mjs diff <a.json> <b.json>')
+    if (positional[0] === undefined || positional[1] === undefined)
+      throw new Error('usage: node tools/compat.mjs diff <a.json> <b.json>')
     commandDiff(positional[0], positional[1])
     break
   case 'check':

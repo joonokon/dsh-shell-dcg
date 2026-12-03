@@ -24,7 +24,10 @@ const blocked = []
 for (const file of files) {
   process.stdout.write(`\n=== ${file} ===\n`)
   const result = spawnSync(process.execPath, [path.join(dir, file)], { stdio: 'inherit' })
-  if (result.error !== undefined && (result.error.code === 'EPERM' || result.error.code === 'EACCES')) {
+  if (
+    result.error !== undefined &&
+    (result.error.code === 'EPERM' || result.error.code === 'EACCES')
+  ) {
     // A sandbox that refuses child processes is not a failing test, but the file
     // did not run either, so the run cannot be called green.
     process.stdout.write(`BLOCKED ${file}: cannot start a child process (${result.error.code})\n`)

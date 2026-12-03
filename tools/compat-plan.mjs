@@ -32,7 +32,8 @@ const platform = option('platform', `${process.platform}-${process.arch}`)
 const dir = path.join(root, 'test', 'compat', 'dcg', platform)
 const minVersion = normalizeConfig({}).settings.minVersion
 
-const recorded = (version) => FAMILIES.every((family) => fs.existsSync(path.join(dir, `${version}-${family}.json`)))
+const recorded = (version) =>
+  FAMILIES.every((family) => fs.existsSync(path.join(dir, `${version}-${family}.json`)))
 
 const stdin = fs.readFileSync(0, 'utf8')
 const versions = new Set()

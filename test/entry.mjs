@@ -26,7 +26,9 @@ async function check(name, fn) {
     process.stdout.write(`ok   ${name}\n`)
   } catch (error) {
     results.push({ name, ok: false })
-    process.stdout.write(`FAIL ${name}\n     ${error instanceof Error ? error.message : String(error)}\n`)
+    process.stdout.write(
+      `FAIL ${name}\n     ${error instanceof Error ? error.message : String(error)}\n`,
+    )
   }
 }
 

@@ -76,7 +76,8 @@ const expected = new Set()
 function add(files, source) {
   if (files.length === 0) problems.push(`${source} matches nothing on disk`)
   for (const file of files) {
-    if (!fs.existsSync(path.join(root, file))) problems.push(`${source} names ${file}, which does not exist`)
+    if (!fs.existsSync(path.join(root, file)))
+      problems.push(`${source} names ${file}, which does not exist`)
     expected.add(file)
   }
 }
@@ -142,7 +143,8 @@ function packedFiles() {
   if (start < 0) throw new Error(`npm pack printed no JSON:\n${text}`)
   const parsed = JSON.parse(text.slice(start))
   const entry = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0]
-  if (entry === undefined || !Array.isArray(entry.files)) throw new Error('npm pack JSON has no files list')
+  if (entry === undefined || !Array.isArray(entry.files))
+    throw new Error('npm pack JSON has no files list')
   return entry.files.map((file) => file.path)
 }
 
@@ -158,7 +160,15 @@ const missing = [...expected].filter((file) => !shipped.has(file)).sort()
 const extra = [...shipped].filter((file) => !expected.has(file)).sort()
 
 /** Paths that must never reach users, called out by name when they do. */
-const forbidden = ['test/', 'tools/', '.github/', 'assets/', 'AGENTS.md', 'screenshots.json', '.gitattributes']
+const forbidden = [
+  'test/',
+  'tools/',
+  '.github/',
+  'assets/',
+  'AGENTS.md',
+  'screenshots.json',
+  '.gitattributes',
+]
 
 console.log(`${shipped.size} files in the tarball, ${expected.size} expected from disk`)
 
@@ -170,7 +180,9 @@ if (missing.length > 0) {
 }
 for (const file of extra) {
   const leak = forbidden.some((bad) => (bad.endsWith('/') ? file.startsWith(bad) : file === bad))
-  console.error(`${leak ? 'forbidden:' : 'unexpected:'}${file}  ${leak ? '(must not be published)' : '(shipped, not expected)'}`)
+  console.error(
+    `${leak ? 'forbidden:' : 'unexpected:'}${file}  ${leak ? '(must not be published)' : '(shipped, not expected)'}`,
+  )
 }
 
 if (problems.length + missing.length + extra.length > 0) {

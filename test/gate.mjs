@@ -24,7 +24,9 @@ async function check(name, fn) {
     process.stdout.write(`ok   ${name}\n`)
   } catch (error) {
     results.push({ name, ok: false })
-    process.stdout.write(`FAIL ${name}\n     ${error instanceof Error ? error.message : String(error)}\n`)
+    process.stdout.write(
+      `FAIL ${name}\n     ${error instanceof Error ? error.message : String(error)}\n`,
+    )
   }
 }
 
@@ -73,7 +75,11 @@ function brokenBinary() {
 }
 
 const next = async () => ({ kind: 'allow' })
-const bashCall = (command) => ({ name: 'ops_bash', arguments: { command, description: 'x' }, callId: 'call-1' })
+const bashCall = (command) => ({
+  name: 'ops_bash',
+  arguments: { command, description: 'x' },
+  callId: 'call-1',
+})
 
 process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-shell-dcg-home-'))
 
@@ -88,7 +94,11 @@ const broken = brokenBinary()
 
 await check('registers one prepended pre-execute listener', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   assert.equal(listeners.length, 1)
@@ -98,7 +108,11 @@ await check('registers one prepended pre-execute listener', async () => {
 
 await check('a tool outside the list passes through untouched', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   let called = 0
@@ -115,7 +129,11 @@ await check('a tool outside the list passes through untouched', async () => {
 
 await check('not-ready denies with a distinct error identity by default', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   let called = 0
@@ -137,7 +155,11 @@ await check('the phase reports what is installed, not what the switch says', asy
 
   const gate = {}
   const { ctx, listeners } = createContext()
-  const disarm = arm(ctx, normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings, gate)
+  const disarm = arm(
+    ctx,
+    normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings,
+    gate,
+  )
   // Registered, but nothing has proven dcg works yet: not "armed".
   assert.equal(gate.phase, 'installed')
   await new Promise((resolve) => setTimeout(resolve, 10))
@@ -168,11 +190,19 @@ await check('onNotReady=pass lets the call through', async () => {
 
 await check('an unreadable script_path is denied without consulting dcg', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   const outcome = await listeners[0].handler(
-    { name: 'ops_bash', arguments: { script_path: 'missing-in-workspace.sh', description: 'x' }, callId: 'c' },
+    {
+      name: 'ops_bash',
+      arguments: { script_path: 'missing-in-workspace.sh', description: 'x' },
+      callId: 'c',
+    },
     next,
   )
   assert.equal(outcome.kind, 'deny')
@@ -182,7 +212,12 @@ await check('an unreadable script_path is denied without consulting dcg', async 
 
 await check('scriptPath=deny refuses every script_path call', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, scriptPath: 'deny', dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    scriptPath: 'deny',
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   const outcome = await listeners[0].handler(
@@ -195,7 +230,12 @@ await check('scriptPath=deny refuses every script_path call', async () => {
 
 await check('scriptPath=pass lets the call through untouched', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, scriptPath: 'pass', dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    scriptPath: 'pass',
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   const outcome = await listeners[0].handler(
@@ -207,7 +247,11 @@ await check('scriptPath=pass lets the call through untouched', async () => {
 
 await check('a call with no command at all passes through', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   const outcome = await listeners[0].handler({ name: 'ops_bash', arguments: {}, callId: 'c' }, next)
@@ -216,7 +260,11 @@ await check('a call with no command at all passes through', async () => {
 
 await check('an unlisted tool carrying a command is judged', async () => {
   const { ctx, listeners } = createContext()
-  const settings = normalizeConfig({ enabled: true, dcgPath: broken.file, preferManaged: false }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    dcgPath: broken.file,
+    preferManaged: false,
+  }).settings
   arm(ctx, settings)
   await new Promise((resolve) => setTimeout(resolve, 10))
   let called = 0

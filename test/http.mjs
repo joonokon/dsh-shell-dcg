@@ -11,7 +11,13 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { normalizeConfig } from '../lib/config.js'
-import { INSTALL_COOLDOWN_MS, MAX_BODY_BYTES, ROUTE_PREFIX, cooldownRemaining, registerRoutes } from '../lib/http.js'
+import {
+  INSTALL_COOLDOWN_MS,
+  MAX_BODY_BYTES,
+  ROUTE_PREFIX,
+  cooldownRemaining,
+  registerRoutes,
+} from '../lib/http.js'
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-shell-dcg-http-'))
 process.env.DSH_HOME = scratch
@@ -29,14 +35,22 @@ async function check(name, fn) {
 }
 
 /** A carrier that admits everything, for the tests that are not about access. */
-const openConnection = { requestRejection: () => undefined, admit: () => ({ peer: { id: 'peer' } }) }
+const openConnection = {
+  requestRejection: () => undefined,
+  admit: () => ({ peer: { id: 'peer' } }),
+}
 
 /**
  * Capture the three routes instead of mounting them.
  * `noConnection: true` simulates a Host with no admission seam at all —
  * distinct from passing no `connection`, which means "use the permissive one".
  */
-function mount({ editor, connection, noConnection = false, gate = { phase: 'armed', version: '0.17.2' } } = {}) {
+function mount({
+  editor,
+  connection,
+  noConnection = false,
+  gate = { phase: 'armed', version: '0.17.2' },
+} = {}) {
   const carrier = noConnection ? undefined : (connection ?? openConnection)
   const routes = new Map()
   const ctx = {
@@ -54,7 +68,11 @@ function mount({ editor, connection, noConnection = false, gate = { phase: 'arme
       return undefined
     },
   }
-  const settings = normalizeConfig({ enabled: true, preferManaged: false, dcgPath: path.join(scratch, 'no-dcg.exe') }).settings
+  const settings = normalizeConfig({
+    enabled: true,
+    preferManaged: false,
+    dcgPath: path.join(scratch, 'no-dcg.exe'),
+  }).settings
   const dispose = registerRoutes(ctx, settings, gate)
   return { routes, dispose }
 }
@@ -125,9 +143,16 @@ await check('mounts the routes the page calls', () => {
 })
 
 await check('refuses every route without a browser session', async () => {
-  const connection = { requestRejection: (req) => (req.headers.cookie === undefined ? 401 : undefined) }
+  const connection = {
+    requestRejection: (req) => (req.headers.cookie === undefined ? 401 : undefined),
+  }
   const { routes } = mount({ connection })
-  for (const [pathName, body] of [['/status', undefined], ['/packs', undefined], ['/action', { action: 'clear-audit' }], ['/config', { enabled: false }]]) {
+  for (const [pathName, body] of [
+    ['/status', undefined],
+    ['/packs', undefined],
+    ['/action', { action: 'clear-audit' }],
+    ['/config', { enabled: false }],
+  ]) {
     const { status, json } = await call(routes, pathName, { body })
     assert.equal(status, 401, pathName)
     assert.match(json.error, /session/, pathName)
@@ -143,7 +168,11 @@ await check('serves the page when the carrier admits it', async () => {
 })
 
 await check('a carrier that throws is treated as unauthenticated', async () => {
-  const connection = { requestRejection: () => { throw new Error('seam broke') } }
+  const connection = {
+    requestRejection: () => {
+      throw new Error('seam broke')
+    },
+  }
   const { routes } = mount({ connection })
   const { status } = await call(routes, '/status')
   assert.equal(status, 401)
@@ -162,7 +191,9 @@ await check('a Host without the admission seam is refused, not downgraded', asyn
 
 await check('an oversized body is answered 413 instead of hanging', async () => {
   const { routes } = mount()
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('the handler never answered')), 1000))
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('the handler never answered')), 1000),
+  )
   const { status, json } = await Promise.race([
     call(routes, '/action', { body: 'x'.repeat(MAX_BODY_BYTES + 16) }),
     timeout,
@@ -175,7 +206,11 @@ await check('the install cooldown holds, then expires', () => {
   assert.equal(cooldownRemaining(0, 10_000), 0)
   assert.equal(cooldownRemaining(10_000, 11_000), INSTALL_COOLDOWN_MS - 1000)
   assert.equal(cooldownRemaining(10_000, 10_000 + INSTALL_COOLDOWN_MS), 0)
-  assert.equal(cooldownRemaining(10_000, 5_000), 0, 'a clock that moved backwards must not lock the button')
+  assert.equal(
+    cooldownRemaining(10_000, 5_000),
+    0,
+    'a clock that moved backwards must not lock the button',
+  )
 })
 
 await check('the pack catalog answers even when dcg cannot be asked', async () => {
@@ -214,8 +249,18 @@ await check('status lists the selected levels only, newest last', async () => {
     path.join(auditRoot, '2026-11-22.jsonl'),
     [
       JSON.stringify({ ts: '2026-11-22T02:00:00.000Z', tool: 'ops_bash', decision: 'allow' }),
-      JSON.stringify({ ts: '2026-11-22T02:00:01.000Z', tool: 'ops_bash', decision: 'warn', ruleId: 'core.git:stash-drop' }),
-      JSON.stringify({ ts: '2026-11-22T02:00:02.000Z', tool: 'ops_bash', decision: 'deny', ruleId: 'core.git:reset-hard' }),
+      JSON.stringify({
+        ts: '2026-11-22T02:00:01.000Z',
+        tool: 'ops_bash',
+        decision: 'warn',
+        ruleId: 'core.git:stash-drop',
+      }),
+      JSON.stringify({
+        ts: '2026-11-22T02:00:02.000Z',
+        tool: 'ops_bash',
+        decision: 'deny',
+        ruleId: 'core.git:reset-hard',
+      }),
     ].join('\n'),
     'utf8',
   )
@@ -223,7 +268,10 @@ await check('status lists the selected levels only, newest last', async () => {
   const { json } = await call(routes, '/status')
   // The count covers every level; only the listed ones reach the page.
   assert.equal(json.audit.lines, 3)
-  assert.deepEqual(json.audit.recent.map((record) => record.decision), ['warn', 'deny'])
+  assert.deepEqual(
+    json.audit.recent.map((record) => record.decision),
+    ['warn', 'deny'],
+  )
   assert.deepEqual(json.audit.decisions, ['warn', 'ask', 'deny'])
   assert.equal(json.audit.record, 'warn')
   assert.equal(json.audit.limit, 20)
@@ -277,7 +325,9 @@ await check('a non-loopback caller is refused on every route', async () => {
 
 await check('a foreign Host is refused: a rebinding page cannot read the audit', async () => {
   const { routes } = mount()
-  const { status, json } = await call(routes, '/status', { headers: { host: 'attacker.example:64503' } })
+  const { status, json } = await call(routes, '/status', {
+    headers: { host: 'attacker.example:64503' },
+  })
   assert.equal(status, 403)
   assert.match(json.error, /unexpected host/)
 
@@ -288,17 +338,29 @@ await check('a foreign Host is refused: a rebinding page cannot read the audit',
 
 await check('a cross-site Origin is refused even on a read', async () => {
   const { routes } = mount()
-  const { status, json } = await call(routes, '/status', { headers: { origin: 'https://attacker.example' } })
+  const { status, json } = await call(routes, '/status', {
+    headers: { origin: 'https://attacker.example' },
+  })
   assert.equal(status, 403)
   assert.match(json.error, /unexpected origin/)
 })
 
 await check('a mutation refuses the body a cross-site page could send', async () => {
-  const editor = { async edit() { throw new Error('the editor must not be reached') } }
+  const editor = {
+    async edit() {
+      throw new Error('the editor must not be reached')
+    },
+  }
   const { routes } = mount({ editor })
   // `text/plain` is CORS-safelisted, so it would arrive without a preflight;
   // an absent type is nobody's settings page either.
-  for (const contentType of ['text/plain', 'text/plain;charset=UTF-8', 'application/x-www-form-urlencoded', '', undefined]) {
+  for (const contentType of [
+    'text/plain',
+    'text/plain;charset=UTF-8',
+    'application/x-www-form-urlencoded',
+    '',
+    undefined,
+  ]) {
     const headers = { 'content-type': contentType }
     // Turning the guard off and wiping the audit are the two a page would try.
     const config = await call(routes, '/config', { body: { enabled: false }, headers })
@@ -311,7 +373,11 @@ await check('a mutation refuses the body a cross-site page could send', async ()
 
 await check('a same-origin JSON mutation still goes through', async () => {
   const seen = []
-  const editor = { async edit(entry, change) { seen.push(change({ enabled: true })) } }
+  const editor = {
+    async edit(entry, change) {
+      seen.push(change({ enabled: true }))
+    },
+  }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', {
     body: { enabled: false },
@@ -349,26 +415,45 @@ await check('config writes the switch and the policy through one editor call', a
   const seen = []
   const editor = {
     async edit(entry, change) {
-      seen.push(change({ enabled: true, policy: { packs: ['core.git'], defaultMode: 'ask', observeUntil: '', packModes: {} } }))
+      seen.push(
+        change({
+          enabled: true,
+          policy: { packs: ['core.git'], defaultMode: 'ask', observeUntil: '', packModes: {} },
+        }),
+      )
     },
   }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', {
-    body: { enabled: false, policy: { packs: ['core.git', 'database.postgresql'], defaultMode: '' } },
+    body: {
+      enabled: false,
+      policy: { packs: ['core.git', 'database.postgresql'], defaultMode: '' },
+    },
   })
   assert.equal(status, 200)
   assert.equal(json.ok, true)
   assert.deepEqual(seen[0], {
     enabled: false,
-    policy: { packs: ['core.git', 'database.postgresql'], defaultMode: '', observeUntil: '', packModes: {} },
+    policy: {
+      packs: ['core.git', 'database.postgresql'],
+      defaultMode: '',
+      observeUntil: '',
+      packModes: {},
+    },
   })
 })
 
 await check('config also writes the log retention limits', async () => {
   const seen = []
-  const editor = { async edit(entry, change) { seen.push(change({ enabled: true, audit: { retentionDays: 30 } })) } }
+  const editor = {
+    async edit(entry, change) {
+      seen.push(change({ enabled: true, audit: { retentionDays: 30 } }))
+    },
+  }
   const { routes } = mount({ editor })
-  const { status, json } = await call(routes, '/config', { body: { audit: { retentionDays: 7, retentionEntries: 500 } } })
+  const { status, json } = await call(routes, '/config', {
+    body: { audit: { retentionDays: 7, retentionEntries: 500 } },
+  })
   assert.equal(status, 200)
   assert.equal(json.ok, true)
   assert.deepEqual(seen[0].audit, { retentionDays: 7, retentionEntries: 500 })
@@ -376,23 +461,40 @@ await check('config also writes the log retention limits', async () => {
 
 await check('config writes the record threshold, the filter and the count', async () => {
   const seen = []
-  const editor = { async edit(entry, change) { seen.push(change({ enabled: true, audit: { enabled: true } })) } }
+  const editor = {
+    async edit(entry, change) {
+      seen.push(change({ enabled: true, audit: { enabled: true } }))
+    },
+  }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', {
     body: { audit: { record: 'deny', decisions: ['deny', 'warn'], limit: 50 } },
   })
   assert.equal(status, 200)
   // The editor merges over what is stored, so the fake's own keys come along.
-  assert.deepEqual(seen[0].audit, { enabled: true, record: 'deny', decisions: ['warn', 'deny'], limit: 50 })
+  assert.deepEqual(seen[0].audit, {
+    enabled: true,
+    record: 'deny',
+    decisions: ['warn', 'deny'],
+    limit: 50,
+  })
   assert.equal(json.audit.record, 'deny')
   assert.deepEqual(json.audit.decisions, ['warn', 'deny'])
   assert.equal(json.audit.limit, 50)
 })
 
 await check('config refuses a level or a count the page cannot render', async () => {
-  const editor = { async edit() { throw new Error('the editor must not be reached') } }
+  const editor = {
+    async edit() {
+      throw new Error('the editor must not be reached')
+    },
+  }
   const { routes } = mount({ editor })
-  for (const body of [{ audit: { record: 'block' } }, { audit: { limit: 500 } }, { audit: { decisions: [1, 2] } }]) {
+  for (const body of [
+    { audit: { record: 'block' } },
+    { audit: { limit: 500 } },
+    { audit: { decisions: [1, 2] } },
+  ]) {
     const { status } = await call(routes, '/config', { body })
     assert.equal(status, 400, JSON.stringify(body))
   }
@@ -400,7 +502,11 @@ await check('config refuses a level or a count the page cannot render', async ()
 
 await check('config writes the dialect cross-check choice', async () => {
   const seen = []
-  const editor = { async edit(entry, change) { seen.push(change({ enabled: true, crossCheckDialects: 'on-allow' })) } }
+  const editor = {
+    async edit(entry, change) {
+      seen.push(change({ enabled: true, crossCheckDialects: 'on-allow' }))
+    },
+  }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', { body: { crossCheckDialects: 'never' } })
   assert.equal(status, 200)
@@ -410,7 +516,11 @@ await check('config writes the dialect cross-check choice', async () => {
 })
 
 await check('config refuses an unknown cross-check value', async () => {
-  const editor = { async edit() { throw new Error('the editor must not be reached') } }
+  const editor = {
+    async edit() {
+      throw new Error('the editor must not be reached')
+    },
+  }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', { body: { crossCheckDialects: 'always' } })
   assert.equal(status, 400)
@@ -418,7 +528,11 @@ await check('config refuses an unknown cross-check value', async () => {
 })
 
 await check('config surfaces a rejected edit instead of claiming success', async () => {
-  const editor = { async edit() { throw new Error('overridden by a higher layer') } }
+  const editor = {
+    async edit() {
+      throw new Error('overridden by a higher layer')
+    },
+  }
   const { routes } = mount({ editor })
   const { status, json } = await call(routes, '/config', { body: { enabled: true } })
   assert.equal(status, 409)
@@ -438,7 +552,10 @@ await check('clear-audit removes the day files and reports the count', async () 
   assert.equal(status, 200)
   assert.equal(json.ok, true)
   assert.equal(json.removed, 3)
-  assert.deepEqual(fs.readdirSync(auditRoot).filter((name) => name.endsWith('.jsonl')), [])
+  assert.deepEqual(
+    fs.readdirSync(auditRoot).filter((name) => name.endsWith('.jsonl')),
+    [],
+  )
 })
 
 await check('action rejects an unknown verb and reports install failures', async () => {

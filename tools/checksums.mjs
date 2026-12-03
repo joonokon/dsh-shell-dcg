@@ -54,7 +54,13 @@ export function targetOf(asset) {
 function readTable() {
   try {
     const parsed = JSON.parse(fs.readFileSync(tableFile, 'utf8'))
-    if (parsed !== null && typeof parsed === 'object' && parsed.digests !== null && typeof parsed.digests === 'object') return parsed
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      parsed.digests !== null &&
+      typeof parsed.digests === 'object'
+    )
+      return parsed
   } catch {
     // A missing or unreadable table is simply an empty one.
   }
@@ -103,7 +109,11 @@ async function record(version, table) {
   let added = 0
   for (const asset of wanted) {
     if (existing[asset.key] !== undefined) continue
-    const download = await downloadArchive(releaseUrl(version, asset.name), globalThis.fetch, DOWNLOAD_TIMEOUT_MS)
+    const download = await downloadArchive(
+      releaseUrl(version, asset.name),
+      globalThis.fetch,
+      DOWNLOAD_TIMEOUT_MS,
+    )
     if (download.ok !== true) {
       console.warn(`  ${version} ${asset.name}: ${download.reason}`)
       continue
@@ -119,7 +129,9 @@ async function record(version, table) {
       binarySha256: digestOf(binary.data),
     }
     added += 1
-    console.log(`  ${version} ${asset.key} ${asset.name} → ${existing[asset.key].binarySha256.slice(0, 12)}…`)
+    console.log(
+      `  ${version} ${asset.key} ${asset.name} → ${existing[asset.key].binarySha256.slice(0, 12)}…`,
+    )
   }
   if (added > 0) table.digests[version] = existing
   return added
@@ -147,7 +159,9 @@ async function main() {
   }
 
   writeTable(table)
-  console.log(`checksums: ${added} new platform entr${added === 1 ? 'y' : 'ies'} → ${path.relative(root, tableFile)}`)
+  console.log(
+    `checksums: ${added} new platform entr${added === 1 ? 'y' : 'ies'} → ${path.relative(root, tableFile)}`,
+  )
 }
 
 await main()

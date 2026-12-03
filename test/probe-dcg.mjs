@@ -59,7 +59,9 @@ for (const [command, expectation] of CASES) {
 
   const { decision, rule_id: ruleId, severity } = outcome.verdict
   const extra = [ruleId, severity].filter(Boolean).join(' ')
-  console.log(`${decision.padEnd(10)} ${String(elapsed).padStart(4)}ms  ${command}${extra ? `  [${extra}]` : ''}`)
+  console.log(
+    `${decision.padEnd(10)} ${String(elapsed).padStart(4)}ms  ${command}${extra ? `  [${extra}]` : ''}`,
+  )
   if (expectation !== 'any' && decision !== expectation) {
     console.log(`  ^ expected ${expectation}`)
     bad += 1

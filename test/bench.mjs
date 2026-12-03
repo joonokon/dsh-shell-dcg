@@ -35,7 +35,17 @@ function option(name, fallback) {
 const runs = Number.parseInt(option('runs', '100'), 10)
 const bin = option('bin', 'dcg')
 const policy = policyPath()
-const args = ['--robot', 'test', '--stdin', '--format', 'json', '--dialect', 'posix', '--config', policy]
+const args = [
+  '--robot',
+  'test',
+  '--stdin',
+  '--format',
+  'json',
+  '--dialect',
+  'posix',
+  '--config',
+  policy,
+]
 
 /** Min / median / p90 / max of one sample set, in milliseconds. */
 function summarise(samples) {
@@ -46,7 +56,9 @@ function summarise(samples) {
 
 console.log(`bin      ${bin}`)
 console.log(`policy   ${policy}`)
-console.log(`host     ${os.cpus()[0].model.trim()} / ${(os.totalmem() / 2 ** 30).toFixed(0)} GiB / ${os.platform()} ${os.release()}`)
+console.log(
+  `host     ${os.cpus()[0].model.trim()} / ${(os.totalmem() / 2 ** 30).toFixed(0)} GiB / ${os.platform()} ${os.release()}`,
+)
 console.log(`node     ${process.version}`)
 console.log('')
 console.log('one dcg call                  n      min   median      p90      max')

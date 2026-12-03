@@ -61,7 +61,17 @@ if (binA === undefined || binB === undefined) {
 }
 
 const policy = policyPath()
-const args = ['--robot', 'test', '--stdin', '--format', 'json', '--dialect', 'posix', '--config', policy]
+const args = [
+  '--robot',
+  'test',
+  '--stdin',
+  '--format',
+  'json',
+  '--dialect',
+  'posix',
+  '--config',
+  policy,
+]
 
 /** Ask one binary about one command, and describe the verdict it returned. */
 function judge(bin, command) {
@@ -86,7 +96,10 @@ function judge(bin, command) {
 }
 
 function packsOf(bin) {
-  const result = spawnSync(bin, ['packs', '--format', 'json'], { encoding: 'utf8', timeout: 20_000 })
+  const result = spawnSync(bin, ['packs', '--format', 'json'], {
+    encoding: 'utf8',
+    timeout: 20_000,
+  })
   try {
     const parsed = JSON.parse(result.stdout)
     return Array.isArray(parsed.packs) ? parsed.packs.map((pack) => pack.id) : []
@@ -112,12 +125,19 @@ for (const command of COMMANDS) {
   const a = judge(binA, command)
   const b = judge(binB, command)
   if (a.kind === 'verdict' && b.kind === 'verdict' && a.keys !== b.keys) shapeMismatches += 1
-  const same = a.kind === b.kind && a.decision === b.decision && a.severity === b.severity && a.rule === b.rule
+  const same =
+    a.kind === b.kind && a.decision === b.decision && a.severity === b.severity && a.rule === b.rule
   if (!same) differences += 1
-  const shown = a.kind === 'verdict' ? `${String(a.decision).padEnd(6)} ${String(a.severity ?? '-').padEnd(9)} ${String(a.rule ?? '-')}` : `ERROR ${a.detail}`
+  const shown =
+    a.kind === 'verdict'
+      ? `${String(a.decision).padEnd(6)} ${String(a.severity ?? '-').padEnd(9)} ${String(a.rule ?? '-')}`
+      : `ERROR ${a.detail}`
   console.log(`${same ? '  ' : '!!'} ${shown.padEnd(52)} ${command}`)
   if (!same) {
-    const other = b.kind === 'verdict' ? `${b.decision} / ${b.severity ?? '-'} / ${b.rule ?? '-'}` : `ERROR ${b.detail}`
+    const other =
+      b.kind === 'verdict'
+        ? `${b.decision} / ${b.severity ?? '-'} / ${b.rule ?? '-'}`
+        : `ERROR ${b.detail}`
     console.log(`     b: ${other}`)
   }
 }
@@ -129,7 +149,9 @@ const onlyB = packsB.filter((id) => !packsA.includes(id))
 
 console.log(`\ncommands            ${COMMANDS.length}`)
 console.log(`differences         ${differences}`)
-console.log(`verdict shapes      ${shapeMismatches === 0 ? 'identical' : `${shapeMismatches} commands differ`}`)
+console.log(
+  `verdict shapes      ${shapeMismatches === 0 ? 'identical' : `${shapeMismatches} commands differ`}`,
+)
 console.log(`packs               ${packsA.length} vs ${packsB.length}`)
 if (onlyA.length > 0) console.log(`packs only in a     ${onlyA.join(', ')}`)
 if (onlyB.length > 0) console.log(`packs only in b     ${onlyB.join(', ')}`)
