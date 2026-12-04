@@ -16,12 +16,16 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const API = '/api/dsh-shell-dcg'
+    const REPO_URL = 'https://github.com/joonokon/dsh-shell-dcg'
+    const ISSUES_URL = `${REPO_URL}/issues`
     const zh = navigator.language.toLowerCase().startsWith('zh')
     const copy = zh
       ? {
           label: 'Shell 守卫',
           subtitle:
-            '每条 shell 命令执行前，先交给 DCG 判断它会不会造成破坏；读写文件这类工具不在它的范围内。',
+            '每条 shell 命令执行前，交由 DCG 判断是否有破坏性；读写文件这类工具不在它的范围内。',
+          repoLink: 'GitHub 仓库',
+          issuesLink: 'Issue 反馈',
           loading: '读取中…',
           unauthorized:
             '这个页面只能在 DSH 的浏览器会话里用：本机其他进程直接请求这些接口会被拒绝。请在设置页里操作。',
@@ -132,6 +136,8 @@ window.__ModuleLoader__.load({
           label: 'Shell guard',
           subtitle:
             'Before each shell command runs, DCG decides whether it could do damage. File-editing tools are out of scope.',
+          repoLink: 'GitHub repo',
+          issuesLink: 'Issues',
           loading: 'Loading…',
           unauthorized:
             'This page only works inside the DSH browser session: a plain local request to these routes is refused. Use the settings page.',
@@ -246,6 +252,12 @@ window.__ModuleLoader__.load({
     const CSS = `
 .dsh-dcg { color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.5; padding: 4px 0 24px; }
 .dsh-dcg__hint { color: var(--dsw-alias-label-secondary); margin: 0 0 16px; }
+.dsh-dcg__header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 16px; }
+.dsh-dcg__header .dsh-dcg__hint { margin: 0; flex: 1 1 auto; min-width: 0; }
+.dsh-dcg__links { display: flex; gap: 8px; flex: 0 0 auto; margin-left: auto; }
+.dsh-dcg__link { display: inline-flex; align-items: center; color: var(--dsw-alias-label-secondary); text-decoration: none; white-space: nowrap; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; padding: 4px 10px; font-size: 12px; transition: background 120ms ease; }
+.dsh-dcg__link:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-dcg__link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .dsh-dcg__title { font-size: 13px; font-weight: 600; margin: 20px 0 8px; }
 .dsh-dcg__card { border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; padding: 2px 16px; }
 .dsh-dcg__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--dsw-alias-border-l1); }
@@ -271,7 +283,7 @@ window.__ModuleLoader__.load({
 .dsh-dcg__check input { accent-color: var(--dsw-alias-brand-primary); }
 .dsh-dcg__input { width: 100%; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-primary); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .dsh-dcg__input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-.dsh-dcg__actions { display: flex; gap: 8px; padding: 12px 0 0; }
+.dsh-dcg__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 .dsh-dcg__log { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 12px; }
 .dsh-dcg__pill { min-width: 52px; text-align: center; border-radius: 999px; padding: 0 8px; font-size: 11px; line-height: 18px; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
 .dsh-dcg__pill--deny { color: var(--dsw-alias-state-error-primary); border-color: currentColor; }
@@ -459,24 +471,27 @@ window.__ModuleLoader__.load({
         }
       }, [showPacks, catalog])
 
-      const run = async (label, path, body, describe) => {
+      // `scope` names the block that shows the result, so a message lands next
+      // to the button that produced it rather than in whatever sits below.
+      const run = async (label, path, body, describe, scope = 'gate') => {
         setBusy(label)
         setOutcome(undefined)
         try {
           const result = await request(path, { method: 'POST', body: JSON.stringify(body ?? {}) })
           if (result.ok === false) {
             setOutcome({
+              scope,
               kind: 'error',
               text: result.error ?? '操作失败',
               details: detailsOf(result),
             })
           } else {
-            setOutcome({ kind: 'info', text: describe(result), details: detailsOf(result) })
+            setOutcome({ scope, kind: 'info', text: describe(result), details: detailsOf(result) })
             await load()
           }
           return result
         } catch (failure) {
-          setOutcome({ kind: 'error', text: failure.message })
+          setOutcome({ scope, kind: 'error', text: failure.message })
           return undefined
         } finally {
           setBusy(undefined)
@@ -503,6 +518,7 @@ window.__ModuleLoader__.load({
           '/config',
           { policy: { defaultMode: chosen, packs: entries }, crossCheckDialects: check },
           () => copy.savedPolicy,
+          'policy',
         )
         if (result?.ok === true) {
           setMode(undefined)
@@ -519,6 +535,7 @@ window.__ModuleLoader__.load({
           '/config',
           { audit: { retentionDays: days, retentionEntries: entries } },
           () => copy.savedRetention,
+          'audit',
         )
         if (result?.ok === true) setRetention(undefined)
       }
@@ -529,18 +546,24 @@ window.__ModuleLoader__.load({
           '/config',
           { audit: { enabled: !(status?.audit.enabled ?? false) } },
           () => copy.savedLog,
+          'audit',
         )
       }
 
       const clearLog = async () => {
-        await run('clear', '/action', { action: 'clear-audit' }, (result) =>
-          copy.cleared(result.removed),
+        await run(
+          'clear',
+          '/action',
+          { action: 'clear-audit' },
+          (result) => copy.cleared(result.removed),
+          'logs',
         )
       }
 
       // The three panel controls persist on change: they are view settings the
       // reader expects to find again, not a form to submit.
-      const saveAudit = (patch) => run('audit', '/config', { audit: patch }, () => copy.savedAudit)
+      const saveAudit = (patch) =>
+        run('audit', '/config', { audit: patch }, () => copy.savedAudit, 'audit')
 
       const toggleDecision = (level) => {
         const current = status?.audit.decisions ?? []
@@ -586,11 +609,56 @@ window.__ModuleLoader__.load({
           h('span', { className: mono === false ? undefined : 'dsh-dcg__value' }, value),
         )
 
+      // Only the block that owns the last action shows its result.
+      const notice = (scope) =>
+        outcome === undefined || outcome.scope !== scope
+          ? null
+          : h(
+              'div',
+              {
+                role: outcome.kind === 'error' ? 'alert' : 'status',
+                className: outcome.kind === 'error' ? 'dsh-dcg__alert' : 'dsh-dcg__info',
+                style: { margin: '0 0 12px' },
+              },
+              h('div', null, outcome.text),
+              ...(outcome.details ?? []).map((line, index) =>
+                h('div', { key: `d${index}`, className: 'dsh-dcg__detail' }, line),
+              ),
+            )
+
       return h(
         'div',
         { className: 'dsh-dcg' },
         h('style', null, CSS),
-        h('p', { className: 'dsh-dcg__hint' }, copy.subtitle),
+        h(
+          'div',
+          { className: 'dsh-dcg__header' },
+          h('p', { className: 'dsh-dcg__hint' }, copy.subtitle),
+          h(
+            'div',
+            { className: 'dsh-dcg__links' },
+            h(
+              'a',
+              {
+                className: 'dsh-dcg__link',
+                href: REPO_URL,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+              copy.repoLink,
+            ),
+            h(
+              'a',
+              {
+                className: 'dsh-dcg__link',
+                href: ISSUES_URL,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+              },
+              copy.issuesLink,
+            ),
+          ),
+        ),
 
         h(
           'div',
@@ -647,6 +715,60 @@ window.__ModuleLoader__.load({
               : copy.severityMode,
           ),
           row(copy.audit, status.audit.enabled ? copy.lines(status.audit.lines) : copy.noRecords),
+          h(
+            'div',
+            { className: 'dsh-dcg__foot' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-dcg__btn',
+                disabled: busy !== undefined,
+                onClick: () =>
+                  run('doctor', '/action', { action: 'doctor' }, (result) =>
+                    result.ok === true ? `自检通过 · dcg ${result.version}` : '自检未通过',
+                  ),
+              },
+              busy === 'doctor' ? copy.working : copy.doctor,
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-dcg__btn',
+                disabled: busy !== undefined,
+                onClick: () =>
+                  run(
+                    'install',
+                    '/action',
+                    { action: 'install' },
+                    (result) => `已安装 dcg ${result.version}：${result.path}`,
+                  ),
+              },
+              busy === 'install' ? copy.working : copy.install,
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-dcg__btn',
+                disabled: busy !== undefined,
+                onClick: () =>
+                  run('verify', '/action', { action: 'verify-binary' }, (result) =>
+                    copy.verifyOk(result.version, result.source),
+                  ),
+              },
+              busy === 'verify' ? copy.working : copy.verify,
+            ),
+          ),
+          busy === 'install' || busy === 'verify'
+            ? h(
+                'p',
+                { className: 'dsh-dcg__note', style: { margin: '0 0 12px' } },
+                copy.downloading,
+              )
+            : null,
+          notice('gate'),
         ),
 
         h('h3', { className: 'dsh-dcg__title' }, copy.policy),
@@ -793,79 +915,22 @@ window.__ModuleLoader__.load({
               copy.packsHint,
             ),
           ),
-        ),
-        h(
-          'div',
-          { className: 'dsh-dcg__actions' },
           h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsh-dcg__btn',
-              disabled: busy !== undefined,
-              onClick: savePolicy,
-            },
-            busy === 'save' ? copy.working : copy.savePolicy,
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsh-dcg__btn',
-              disabled: busy !== undefined,
-              onClick: () =>
-                run('doctor', '/action', { action: 'doctor' }, (result) =>
-                  result.ok === true ? `自检通过 · dcg ${result.version}` : '自检未通过',
-                ),
-            },
-            busy === 'doctor' ? copy.working : copy.doctor,
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsh-dcg__btn',
-              disabled: busy !== undefined,
-              onClick: () =>
-                run(
-                  'install',
-                  '/action',
-                  { action: 'install' },
-                  (result) => `已安装 dcg ${result.version}：${result.path}`,
-                ),
-            },
-            busy === 'install' ? copy.working : copy.install,
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsh-dcg__btn',
-              disabled: busy !== undefined,
-              onClick: () =>
-                run('verify', '/action', { action: 'verify-binary' }, (result) =>
-                  copy.verifyOk(result.version, result.source),
-                ),
-            },
-            busy === 'verify' ? copy.working : copy.verify,
-          ),
-        ),
-        busy === 'install' || busy === 'verify'
-          ? h('p', { className: 'dsh-dcg__note' }, copy.downloading)
-          : null,
-        outcome === undefined
-          ? null
-          : h(
-              'div',
+            'div',
+            { className: 'dsh-dcg__foot' },
+            h(
+              'button',
               {
-                role: outcome.kind === 'error' ? 'alert' : 'status',
-                className: outcome.kind === 'error' ? 'dsh-dcg__alert' : 'dsh-dcg__info',
+                type: 'button',
+                className: 'dsh-dcg__btn',
+                disabled: busy !== undefined,
+                onClick: savePolicy,
               },
-              h('div', null, outcome.text),
-              ...(outcome.details ?? []).map((line, index) =>
-                h('div', { key: `d${index}`, className: 'dsh-dcg__detail' }, line),
-              ),
+              busy === 'save' ? copy.working : copy.savePolicy,
             ),
+          ),
+          notice('policy'),
+        ),
 
         h('h3', { className: 'dsh-dcg__title' }, copy.auditSettings),
         h(
@@ -1024,6 +1089,7 @@ window.__ModuleLoader__.load({
             { className: 'dsh-dcg__row', style: { borderBottom: 'none', paddingTop: 0 } },
             h('span', { className: 'dsh-dcg__hint', style: { margin: 0 } }, copy.retentionHint),
           ),
+          notice('audit'),
         ),
 
         h(
@@ -1065,6 +1131,7 @@ window.__ModuleLoader__.load({
                   busy === 'clear' ? copy.working : copy.clearLog,
                 ),
               ),
+              notice('logs'),
               shownDecisions.length === 0
                 ? h('p', { className: 'dsh-dcg__hint' }, copy.noSelection)
                 : recent.length === 0
