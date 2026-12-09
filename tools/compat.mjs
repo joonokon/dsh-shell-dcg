@@ -474,6 +474,21 @@ function commandCheck() {
   const hashes = corpusHashes()
   const minVersion = normalizeConfig({}).settings.minVersion
 
+  // Only `<platform>/` is read below, so a snapshot loose in the root is never
+  // compared against anything: versions recorded there would look green and
+  // never apply. That shape arrives from a flattened artifact download, which
+  // overwrote same-named files from both platforms, so refuse it here instead of
+  // letting the chain report itself intact.
+  if (fs.existsSync(snapshotDir)) {
+    for (const entry of fs.readdirSync(snapshotDir)) {
+      const full = path.join(snapshotDir, entry)
+      if (fs.statSync(full).isDirectory()) continue
+      note(
+        `${path.relative(root, full)}: file in the snapshot root; every snapshot belongs under <platform>/`,
+      )
+    }
+  }
+
   // Every pack dcg ships must be classified, so a new upstream pack cannot slip
   // in unexercised: the run fails until someone decides which side it belongs on.
   for (const [name, familyPlan] of Object.entries(plan.families ?? {})) {
