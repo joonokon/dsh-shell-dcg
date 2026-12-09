@@ -123,6 +123,70 @@
         "archiveSha256": "42a042874ec44f5fe895cd64ea930fd14c50fe0a0ba4a8e02692dfaf36c6218d",
         "binarySha256": "54782c65e616c68d8477f9fd1df94fbcf25c04d4f5140873b1b8ac408fea1455"
       }
+    },
+    "0.18.0": {
+      "darwin-arm64": {
+        "asset": "dcg-aarch64-apple-darwin.tar.xz",
+        "archiveSha256": "92dfa89527024504d07130656a20d8d30fd4b4e74529b4d4d6273dfecb46a72b",
+        "binarySha256": "66586d25629b29a6d760a6c828183722e9e3d8bad35cdd18a0e37cb7dbb5c359"
+      },
+      "darwin-x64": {
+        "asset": "dcg-x86_64-apple-darwin.tar.xz",
+        "archiveSha256": "b573f57631d94460cc1c26ee46c0aa73b94874608045e7f9a1e268f348679642",
+        "binarySha256": "c37bb1c2a5ca9625d17d69a41affddcd8d06add52d8596304992cbb737a2b102"
+      },
+      "linux-arm64": {
+        "asset": "dcg-aarch64-unknown-linux-gnu.tar.xz",
+        "archiveSha256": "895fcc29dee687065dae902421081840846be578afb10f9b4a181dfdd3c65895",
+        "binarySha256": "fddcd57025684fc702504134578499e3c8383d1daabdfd70e5e33fb05bd2ccaa"
+      },
+      "linux-x64": {
+        "asset": "dcg-x86_64-unknown-linux-musl.tar.xz",
+        "archiveSha256": "1627052540da7155bdcf92318723bdc6969881749dd6341ade9f15cf6ef286fb",
+        "binarySha256": "e80306660fa43e15fd9692e7b62e01270b70e8c88761539694db395c18670d8f"
+      },
+      "win32-arm64": {
+        "asset": "dcg-aarch64-pc-windows-msvc.zip",
+        "archiveSha256": "9b8e4ad974e011c76822b3d3664e3d9b84e0dd3ac1a200bbb7ae6dd7b5b13c48",
+        "binarySha256": "2843b63e2334f32753e4a1acd3051315972fa36f1f5d40a70b758c1bd6d08756"
+      },
+      "win32-x64": {
+        "asset": "dcg-x86_64-pc-windows-msvc.zip",
+        "archiveSha256": "350a221f4ccc6389acba34e9a554ebe3fba4687bf0f83e1224ca5b4293e7653f",
+        "binarySha256": "999ce2799d08510bb2656fee1a1cc87dc6c90326a1b0b8c623391df7c2692734"
+      }
+    },
+    "0.18.1": {
+      "darwin-arm64": {
+        "asset": "dcg-aarch64-apple-darwin.tar.xz",
+        "archiveSha256": "352f2413806c1361b8859f90d4d851fd23bf90001f32a1c49a23dc33ec1f02ab",
+        "binarySha256": "65a0c2f2fe81d0ee0002142b474ae894e0cfefa6a28900533aa7fa1ce9a3d802"
+      },
+      "darwin-x64": {
+        "asset": "dcg-x86_64-apple-darwin.tar.xz",
+        "archiveSha256": "8f5ce3d72d6c8205ba29341867bf203fe23d6d1f47a796b6af9ffa3ba9968068",
+        "binarySha256": "aa00e338de884b3d6ec9caf009136720c93a3b602493ed2d8b06d7dcee4cbc90"
+      },
+      "linux-arm64": {
+        "asset": "dcg-aarch64-unknown-linux-gnu.tar.xz",
+        "archiveSha256": "37f5d83efbcc270bf6d9cf6619a2fce2cfd76c1af7121c5bec75f6bfd8c7733b",
+        "binarySha256": "bbc6b759326c8d448beafa9cf376bfdb269fdc1d16452da0ac8b982d09a65b7f"
+      },
+      "linux-x64": {
+        "asset": "dcg-x86_64-unknown-linux-musl.tar.xz",
+        "archiveSha256": "ef067df4607f3abfd2da467a28048b8da6a91790f4ad9b51b9f95c14a70ad53a",
+        "binarySha256": "f45d5f7c9cb6d73dd34a29ef15d89da3b9fda9f048d581e82031de47b6f96932"
+      },
+      "win32-arm64": {
+        "asset": "dcg-aarch64-pc-windows-msvc.zip",
+        "archiveSha256": "9c0dfc8182b0ede3f73378c0d371cf0206a22c495e79d7673419ebe8ae8d849f",
+        "binarySha256": "b577eb92be8fa34ff514a44534cda50a6a147cfd0d13eaa65bd5016fce2320c2"
+      },
+      "win32-x64": {
+        "asset": "dcg-x86_64-pc-windows-msvc.zip",
+        "archiveSha256": "f55445a48427574e6d57ea1bf325d943ebde565e425976579a786ff3ec4dd6a3",
+        "binarySha256": "c7372408728e8e618f93a48e88a6276482be0aa19a68b4d88ac1bda8699ea103"
+      }
     }
   }
 }
