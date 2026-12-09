@@ -9,8 +9,8 @@ name: Compat snapshot
 # the platform whose chain blocks a release, so recording it on a runner instead
 # of one laptop is the point; Linux goes along as the canary it already is.
 #
-# The two platforms record in parallel and upload their snapshots as artifacts;
-# one publish job merges them and pushes a single branch. This repository does
+# The two platforms record in parallel and upload their snapshots as artifacts,
+# one per platform; a publish job collects them and pushes a single branch. This repository does
 # not let Actions create pull requests, and a push made with GITHUB_TOKEN does
 # not start workflow runs, so the snapshots are validated inside this run rather
 # than by CI on the branch.
@@ -187,14 +187,17 @@ jobs:
             node tools/compat.mjs coverage --family "$family" --platform "$PLATFORM"
           done
 
+      # The artifact is named after the platform and its root *is* the platform
+      # directory, so an unmerged download lands it at test/compat/dcg/<platform>/
+      # and nowhere else.
       - uses: actions/upload-artifact@v4
         with:
-          name: snapshot-${{ matrix.platform }}
+          name: ${{ matrix.platform }}
           path: test/compat/dcg/${{ matrix.platform }}
           if-no-files-found: error
 
   publish:
-    name: merge, verify and push
+    name: collect, verify and push
     needs: record
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -208,13 +211,14 @@ jobs:
         with:
           node-version: 22
 
-      # Artifact roots are the platform directories, so merging them into the
-      # snapshot root lands each one where the chain expects it.
+      # One artifact per platform, unpacked under its own name: both land as
+      # test/compat/dcg/<platform>/, which is the shape the chain reads. Never
+      # `merge-multiple` here — the two platforms record the same release names,
+      # so merging overwrites one set with the other and leaves the survivor
+      # truncated instead of failing.
       - uses: actions/download-artifact@v4
         with:
-          pattern: snapshot-*
           path: test/compat/dcg
-          merge-multiple: true
 
       # The same releases' binaries pass through here, so record what upstream
       # published while it is cheap: the plugin's "verify" button then answers
